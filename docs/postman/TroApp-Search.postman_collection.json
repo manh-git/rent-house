@@ -1,0 +1,512 @@
+{
+  "info": {
+    "_postman_id": "b7f3c1a2-9d84-4f61-a3c5-7e2b1d9f4c88",
+    "name": "TroApp — Hybrid Search",
+    "description": "Test endpoint tìm kiếm hybrid (LLM trích xuất bộ lọc + lọc SQL + xếp hạng vector).\n\nChạy theo thứ tự:\n1. `Health` — kiểm tra backend, LLM và embedding service.\n2. Các request `Search ...`.\n\nYêu cầu môi trường:\n- Backend: `cd backend && npm run dev` (port 3000)\n- Embedding service: `python tools/embedding_service.py` (port 8010)\n- Postgres + Redis: `cd backend && docker compose up -d`\n\nBiến: `baseUrl` (mặc định http://localhost:3000).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('Embedding service đang chạy', () => pm.expect(j.embedding.ok).to.eql(true));",
+              "pm.test('Có cờ cấu hình LLM', () => pm.expect(j.llm).to.have.property('configured'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search",
+            "health"
+          ]
+        },
+        "description": "Kiểm tra cấu hình LLM và embedding service."
+      }
+    },
+    {
+      "name": "Search — ví dụ trong đề bài",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('Trả về bộ lọc đã trích xuất', () => pm.expect(j.filters).to.be.an('object'));",
+              "pm.test('price_max = 3.000.000', () => pm.expect(j.filters.price_max).to.eql(3000000));",
+              "pm.test('Có mảng data', () => pm.expect(j.data).to.be.an('array'));",
+              "pm.test('Có landmark hint Bạch Mai', () => {",
+              "  const hints = j.extraction.landmark_hints || [];",
+              "  pm.expect(hints.length).to.be.greaterThan(0);",
+              "});",
+              "pm.test('gác xép / nuôi mèo vào unmatched_terms', () => {",
+              "  const t = j.filters.unmatched_terms.join(' ');",
+              "  pm.expect(t).to.include('gac xep');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search?q=phòng dưới 3 triệu gần Bách Khoa, có gác xép, cho nuôi mèo&limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "phòng dưới 3 triệu gần Bách Khoa, có gác xép, cho nuôi mèo"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "Câu mẫu trong đề bài. Kiểm tra: price_max, landmark hint, unmatched_terms."
+      }
+    },
+    {
+      "name": "Search — bán kính quanh địa danh (mặc định 3 km)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const j = pm.response.json();",
+              "pm.test('mode = radius', () => pm.expect(j.geo.mode).to.eql('radius'));",
+              "pm.test('bán kính mặc định 3 km', () => {",
+              "  pm.expect(j.geo.radius_km).to.eql(3);",
+              "  pm.expect(j.geo.radius_source).to.eql('default');",
+              "});",
+              "pm.test('tâm là Đại học Bách Khoa', () => pm.expect(j.geo.center.name).to.include('Bách Khoa'));",
+              "pm.test('100% kết quả nằm trong bán kính', () => {",
+              "  j.data.forEach(p => pm.expect(p.distance_km).to.be.at.most(j.geo.radius_km));",
+              "});",
+              "pm.test('Mọi kết quả có geo_source', () => {",
+              "  j.data.forEach(p => pm.expect(['exact', 'ward_centroid']).to.include(p.geo_source));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search?q=phòng gần Bách Khoa dưới 3 triệu&limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "phòng gần Bách Khoa dưới 3 triệu"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "Người dùng chỉ nói 'gần Bách Khoa' -> bán kính mặc định 3 km, toạ độ tra bảng (không do LLM sinh)."
+      }
+    },
+    {
+      "name": "Search — bán kính tường minh (500 m)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "pm.test('bán kính 0,5 km', () => pm.expect(j.geo.radius_km).to.eql(0.5));",
+              "pm.test('radius_source = explicit', () => pm.expect(j.geo.radius_source).to.eql('explicit'));",
+              "pm.test('mọi kết quả <= 0,5 km', () => {",
+              "  j.data.forEach(p => pm.expect(p.distance_km).to.be.at.most(0.5));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search?q=cách RMIT 500m&limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "cách RMIT 500m"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "'cách RMIT 500m' -> đơn vị m sau 'cách' là khoảng cách, bán kính 0,5 km."
+      }
+    },
+    {
+      "name": "Search — 25m2 là diện tích, không phải bán kính",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "pm.test('area_min = 25', () => pm.expect(j.filters.area_min).to.eql(25));",
+              "pm.test('bán kính vẫn là mặc định 3 km', () => pm.expect(j.geo.radius_km).to.eql(3));",
+              "pm.test('không có kết quả nào xa hơn 3 km', () => {",
+              "  j.data.forEach(p => pm.expect(p.distance_km).to.be.at.most(3));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search?q=phòng 25m2 gần Bách Khoa&limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "phòng 25m2 gần Bách Khoa"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "Bẫy kinh điển: 'm2' tuyệt đối không được hiểu thành 'm' (khoảng cách)."
+      }
+    },
+    {
+      "name": "Search — địa danh không có trong bảng tra",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "pm.test('không lọc bán kính', () => pm.expect(j.geo.mode).to.eql('none'));",
+              "pm.test('center = null', () => pm.expect(j.geo.center).to.eql(null));",
+              "pm.test('unmatched_terms có phần tử', () => pm.expect(j.filters.unmatched_terms.length).to.be.greaterThan(0));",
+              "pm.test('có cảnh báo', () => {",
+              "  const w = (j.meta.warnings || []).join(' ');",
+              "  pm.expect(w).to.include('địa danh');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search?q=gần địa danh không có trong bảng&limit=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "gần địa danh không có trong bảng"
+            },
+            {
+              "key": "limit",
+              "value": "5"
+            }
+          ]
+        },
+        "description": "Không đoán toạ độ: địa danh lạ -> không lọc bán kính, ghi vào unmatched_terms và cảnh báo."
+      }
+    },
+    {
+      "name": "Search — theo phường (lọc cứng)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "pm.test('ward_name đúng', () => pm.expect(j.filters.ward_name).to.eql('Phường Bạch Mai'));",
+              "pm.test('ward_ids có 1 phần tử', () => pm.expect(j.extraction.ward_ids).to.have.lengthOf(1));",
+              "pm.test('Mọi kết quả thuộc phường Bạch Mai', () => {",
+              "  j.data.forEach(p => pm.expect(p.ward_name).to.eql('Phường Bạch Mai'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search?q=phòng trọ phường Bạch Mai&limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "phòng trọ phường Bạch Mai"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "Người dùng nêu rõ tên phường -> lọc CỨNG theo ward_id."
+      }
+    },
+    {
+      "name": "Search — theo quận (expand nhiều phường)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "pm.test('district_name đúng', () => pm.expect(j.filters.district_name).to.eql('Cầu Giấy'));",
+              "pm.test('ward_ids mở rộng nhiều phường', () => pm.expect(j.extraction.ward_ids.length).to.be.greaterThan(1));",
+              "pm.test('Không bị thu hẹp thành 1 phường', () => pm.expect(j.filters.ward_name).to.eql(null));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search?q=phòng khoảng 2-3 triệu ở quận Cầu Giấy&limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "phòng khoảng 2-3 triệu ở quận Cầu Giấy"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "\"quận X\" -> mở rộng thành danh sách ward_id của quận đó (không thu hẹp về phường trùng tên)."
+      }
+    },
+    {
+      "name": "Search — diện tích + tiện ích",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "pm.test('area_min = 25', () => pm.expect(j.filters.area_min).to.eql(25));",
+              "pm.test('có has_balcony', () => pm.expect(j.filters.amenities).to.include('has_balcony'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search?q=phòng 25m2 có ban công&limit=10",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "phòng 25m2 có ban công"
+            },
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "Kiểm tra đọc diện tích và map tiện ích sang cột boolean."
+      }
+    },
+    {
+      "name": "Search — đọc số tiếng Việt (3tr5, rưỡi, 2-3tr)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "pm.test('3tr5 = 3.500.000', () => pm.expect(j.filters.price_max).to.eql(3500000));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search?q=phòng 3tr5 có wifi&limit=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "phòng 3tr5 có wifi"
+            },
+            {
+              "key": "limit",
+              "value": "5"
+            }
+          ]
+        },
+        "description": "Các cách viết số tiếng Việt phải được hiểu đúng."
+      }
+    },
+    {
+      "name": "Search — nới lỏng khi kết quả rỗng",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "pm.test('Có thông báo đã nới điều kiện', () => pm.expect(j.meta.warnings.length).to.be.greaterThan(0));",
+              "pm.test('Ghi rõ đã nới gì', () => pm.expect(j.meta.relaxed.length).to.be.greaterThan(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search?q=phòng dưới 1 triệu ở quận Cầu Giấy&limit=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "phòng dưới 1 triệu ở quận Cầu Giấy"
+            },
+            {
+              "key": "limit",
+              "value": "5"
+            }
+          ]
+        },
+        "description": "Bộ lọc quá chặt -> tự nới giá +15%/+30%, rồi bỏ tiện ích/vị trí, và báo cho người dùng."
+      }
+    },
+    {
+      "name": "Search — thiếu q (mong đợi 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ]
+        },
+        "description": "Thiếu tham số q -> 400 kèm message."
+      }
+    }
+  ]
+}

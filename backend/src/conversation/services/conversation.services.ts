@@ -33,7 +33,8 @@ export const getConversation = async(userId: number, convId: number, limit: numb
                 file_type: true,
                 file_url: true
             }
-        }
+        },
+        appointment: true, // 👈 card lịch hẹn xem phòng
       }
     });
     return {

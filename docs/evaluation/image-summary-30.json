@@ -1,0 +1,46 @@
+{
+  "screenshot": {
+    "tp": 30,
+    "fp": 0,
+    "fn": 0,
+    "tn": 26,
+    "errors": 0,
+    "positive": 30,
+    "negative": 26,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "phone": {
+    "tp": 30,
+    "fp": 10,
+    "fn": 0,
+    "tn": 20,
+    "errors": 0,
+    "positive": 30,
+    "negative": 30,
+    "precision": 0.75,
+    "recall": 1.0
+  },
+  "qr": {
+    "tp": 30,
+    "fp": 0,
+    "fn": 0,
+    "tn": 30,
+    "errors": 0,
+    "positive": 30,
+    "negative": 30,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "metadata": {
+    "tp": 30,
+    "fp": 0,
+    "fn": 0,
+    "tn": 30,
+    "errors": 0,
+    "positive": 30,
+    "negative": 30,
+    "precision": 1.0,
+    "recall": 1.0
+  }
+}

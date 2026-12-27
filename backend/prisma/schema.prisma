@@ -1,11 +1,16 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // Cho phép Prisma quản lý PostgreSQL extensions (pgvector)
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  // pgvector: dùng cho tìm kiếm ngữ nghĩa / similarity search
+  // unaccent + pg_trgm: tìm kiếm văn bản không phân biệt dấu
+  extensions = [vector, unaccent, pg_trgm]
 }
 
 model Roles {
@@ -38,6 +43,9 @@ model Users {
   signatures Signatures[]
   notifications Notifications[]
   wallet Wallets?
+  push_tokens              PushTokens[]
+  appointments_requested   ViewingAppointments[] @relation("RequesterAppointments")
+  appointments_hosted      ViewingAppointments[] @relation("HostAppointments")
 }
 
 model Rooms {
@@ -57,6 +65,7 @@ model Rooms {
   owner             Users              @relation("OwnerRooms", fields: [owner_id], references: [user_id])
   roommate_requests RoommateRequests[] @relation("RoomRoommateRequests")
   address           Addresses          @relation(fields: [address_id], references: [address_id])
+  viewing_appointments ViewingAppointments[]
 }
 
 model Addresses {
@@ -65,6 +74,9 @@ model Addresses {
   detail     String
   lat        Decimal
   lng        Decimal
+  /// Độ chính xác toạ độ: 'exact' (tin crawl / người dùng ghim) hoặc
+  /// 'ward_centroid' (tin sinh từ tâm phường ± jitter ~400 m)
+  geo_source String  @default("exact")
 
   ward  Wards   @relation(fields: [ward_id], references: [ward_id])
   rooms Rooms[]
@@ -84,10 +96,32 @@ model Posts {
   title      String?
   content    String?
   post_type  String?
+  /// ID tin đăng ở nguồn ngoài (CSV import) — null với tin tạo trong app
+  external_id String? @unique
+  // Có ít nhất 1 ảnh do AI tạo (tự khai báo hoặc phát hiện qua metadata)
+  has_ai_images Boolean @default(false)
   created_at DateTime @default(now())
   updated_at DateTime @default(now())
   media      Media[]
+  embedding  PostEmbeddings?
   room       Rooms    @relation(fields: [room_id], references: [room_id])
+}
+
+/// Vector ngữ nghĩa của tin đăng (pgvector).
+/// Model: intfloat/multilingual-e5-small -> 384 chiều.
+model PostEmbeddings {
+  embedding_id    Int      @id @default(autoincrement())
+  post_id         Int      @unique
+  /// Model đã sinh ra vector — đổi model thì biết cần nhúng lại
+  embedding_model String   @default("intfloat/multilingual-e5-small")
+  dim             Int      @default(384)
+  /// SHA-256 của text đã dùng để sinh embedding (bỏ qua nếu không đổi)
+  content_hash    String?
+  /// Vector 384 chiều — Prisma không hỗ trợ native nên khai báo Unsupported
+  embedding    Unsupported("vector(384)")?
+  created_at   DateTime @default(now())
+  updated_at   DateTime @default(now())
+  post         Posts    @relation(fields: [post_id], references: [post_id], onDelete: Cascade)
 }
 
 model RoomFeatures {
@@ -117,6 +151,7 @@ model Conversations {
   user1           Users      @relation("User1", fields: [user1_id], references: [user_id])
   user2           Users      @relation("User2", fields: [user2_id], references: [user_id])
   messages        Messages[]
+  appointments    ViewingAppointments[]
 
   @@unique([user1_id, user2_id])
 }
@@ -130,8 +165,11 @@ model Messages {
   updated_at   DateTime      @default(now())
   media        Media[]
   is_read      Boolean       @default(false)
+  message_type   String      @default("text") // 'text' | 'image' | 'appointment'
+  appointment_id Int?
   conversation Conversations @relation(fields: [conv_id], references: [conv_id])
   sender       Users         @relation(fields: [sender_id], references: [user_id])
+  appointment  ViewingAppointments? @relation(fields: [appointment_id], references: [appointment_id])
 }
 
 model Media {
@@ -140,6 +178,12 @@ model Media {
   message_id Int?
   file_url   String
   file_type  String
+  // Thông tin ảnh do AI tạo
+  ai_declared   Boolean @default(false)   // người đăng tự khai báo
+  ai_detected   Boolean @default(false)   // phát hiện qua metadata (C2PA/EXIF/XMP)
+  ai_confidence Float?
+  ai_generator  String?                   // Midjourney, Stable Diffusion, ...
+  ai_signals    Json?                     // danh sách dấu hiệu tìm thấy
   created_at DateTime  @default(now())
   updated_at DateTime  @default(now())
   message    Messages? @relation(fields: [message_id], references: [msg_id])
@@ -153,21 +197,48 @@ model RoommateRequests {
   sender_id        Int
   title            String   @default("Tiêu đề mặc định")
   room_id          Int?
+  /// Giới tính của NGƯỜI ĐĂNG hồ sơ: 'male' | 'female' | 'other'
+  gender           String?
+  /// Giới tính người đăng MUỐN ở ghép: 'male' | 'female' | 'other' | 'any'
   preferred_gender String?
+  /// Tuổi của người đăng
+  age              Int?
   min_age          Int?
-  ward_id          Int?
   max_age          Int?
+  ward_id          Int?
   budget           Decimal?
+  occupation       String?
+  move_in_date     DateTime?
   habits           String?
   status           String   @default("pending")
+  /// Hồ sơ còn đang tìm bạn hay đã đóng
+  is_active        Boolean  @default(true)
+  /// Nguồn hồ sơ: 'app' (người dùng tạo) | 'seed' (dữ liệu mẫu)
+  source           String   @default("app")
   created_at       DateTime @default(now())
   updated_at       DateTime @default(now())
 
   sender Users  @relation("UserRoommateRequests", fields: [sender_id], references: [user_id])
   room   Rooms? @relation("RoomRoommateRequests", fields: [room_id], references: [room_id])
   ward   Wards? @relation(fields: [ward_id], references: [ward_id])
+  embedding RoommateEmbeddings?
 
   @@unique([sender_id, room_id])
+}
+
+/// Vector ngữ nghĩa của HỒ SƠ TÌM BẠN Ở GHÉP (pgvector).
+/// Model: intfloat/multilingual-e5-small -> 384 chiều.
+model RoommateEmbeddings {
+  embedding_id    Int      @id @default(autoincrement())
+  request_id      Int      @unique
+  embedding_model String   @default("intfloat/multilingual-e5-small")
+  dim             Int      @default(384)
+  /// SHA-256 của text đã dùng để sinh embedding (có tiền tố "passage: ")
+  content_hash    String?
+  embedding       Unsupported("vector(384)")?
+  created_at      DateTime @default(now())
+  updated_at      DateTime @default(now())
+  request         RoommateRequests @relation(fields: [request_id], references: [request_id], onDelete: Cascade)
 }
 
 model Reports {
@@ -277,5 +348,39 @@ model WithdrawalRequests {
   created_at    DateTime @default(now())
   
   contract      Contracts @relation(fields: [contract_id], references: [contract_id])
+}
+
+model ViewingAppointments {
+  appointment_id Int      @id @default(autoincrement())
+  conv_id        Int
+  room_id        Int? // Tuỳ chọn: gắn với phòng cụ thể đang bàn trong hội thoại
+  requester_id   Int // Người đề xuất đặt lịch (thường là người thuê)
+  host_id        Int // Người còn lại trong hội thoại (thường là chủ phòng)
+  scheduled_at   DateTime
+  note           String?
+  status         String   @default("pending") // 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'completed'
+  reminder_sent  Boolean  @default(false) // Đánh dấu cron đã gửi nhắc lịch
+  created_at     DateTime @default(now())
+  updated_at     DateTime @default(now()) @updatedAt
+
+  conversation Conversations @relation(fields: [conv_id], references: [conv_id])
+  room         Rooms?        @relation(fields: [room_id], references: [room_id])
+  requester    Users         @relation("RequesterAppointments", fields: [requester_id], references: [user_id])
+  host         Users         @relation("HostAppointments", fields: [host_id], references: [user_id])
+  messages     Messages[]
+
+  @@index([status, scheduled_at])
+}
+
+model PushTokens {
+  token_id   Int      @id @default(autoincrement())
+  user_id    Int
+  token      String   @unique
+  platform   String // 'android' | 'ios'
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+  user       Users    @relation(fields: [user_id], references: [user_id])
+
+  @@index([user_id])
 }
 

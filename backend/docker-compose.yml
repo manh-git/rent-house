@@ -1,6 +1,7 @@
 services:
   db:
-    image: postgres:15
+    # Image pgvector = PostgreSQL 15 + extension `vector` (dùng cho tìm kiếm ngữ nghĩa)
+    image: pgvector/pgvector:pg15
     container_name: tro_app_db
     restart: always
     environment:
@@ -9,7 +10,9 @@ services:
       POSTGRES_DB: tro_app_db
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=trust"
     ports:
-      - "5432:5432"
+      # Cổng host cấu hình qua POSTGRES_HOST_PORT (mặc định 5432).
+      # Máy này đã có PostgreSQL gốc chiếm 5432 nên đặt 5433 trong .env.
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 

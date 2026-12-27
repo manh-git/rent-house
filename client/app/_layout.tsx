@@ -4,19 +4,29 @@ import { useAuth } from '@/store/authStore';
 import { StyleSheet, Platform, KeyboardAvoidingView } from 'react-native';
 import { connectSocket, disconnectSocket } from '@/utils/socket'; // IMPORT 2 HÀM NÀY
 import { ReportFAB } from '@/components/ReportFAB';
+import * as Notifications from 'expo-notifications';
+import { registerForPushNotificationsAsync } from '@/utils/pushNotifications';
+import { registerPushTokenAPI } from '@/store/appointment.service';
 export default function RootLayout() {
   const { isLoggedIn, checkAuth, getUserInfor, user } = useAuth(); // Lấy thêm object user ra nếu cần
   const segments = useSegments();
   const router = useRouter();
   const navigationState = useRootNavigationState();
   const [isMounted, setIsMounted] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [isCheckingDB, setIsCheckingDB] = useState(false); 
 
-  // 1. Kiểm tra Token cục bộ ngay khi ứng dụng khởi chạy
+  // 1. Kiểm tra Token cục bộ ngay khi ứng dụng khởi chạy.
+  //    authReady CHỈ bật sau khi checkAuth xong: nếu bật sớm, guard sẽ đẩy
+  //    người ĐÃ đăng nhập ra trang login trong lúc token còn đang được đọc.
   useEffect(() => {
     const initAuth = async () => {
-      setIsMounted(true);
-      await checkAuth();
+      try {
+        await checkAuth();
+      } finally {
+        setIsMounted(true);
+        setAuthReady(true);
+      }
     };
     initAuth();
   }, [checkAuth]);
@@ -56,11 +66,45 @@ export default function RootLayout() {
   }, [isLoggedIn, isCheckingDB]); // Theo dõi sát sao trạng thái Login và tiến trình Check DB
   // ─────────────────────────────────────────────────────────────────────
 
+  // ──  ĐĂNG KÝ PUSH TOKEN THIẾT BỊ (nhắc lịch xem phòng, ...) ─────────
+  useEffect(() => {
+    if (!isLoggedIn || isCheckingDB) return;
+    registerForPushNotificationsAsync()
+      .then((token) => {
+        if (token) {
+          registerPushTokenAPI(token).catch(() => {});
+        }
+      })
+      .catch((err) => console.log('[Push] Không đăng ký được token:', err?.message));
+  }, [isLoggedIn, isCheckingDB]);
+
+  // ──  BẤM VÀO THÔNG BÁO TRÊN MÁY → MỞ ĐÚNG PHÒNG CHAT ───────────────
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data as any;
+      if (data?.conv_id) {
+        router.push({
+          pathname: '/message/[id]',
+          params: {
+            id: String(data.conv_id),
+            ...(data.receiverId ? { receiverId: String(data.receiverId) } : {}),
+            ...(data.receiverName ? { receiverName: String(data.receiverName) } : {}),
+            ...(data.receiverAvatar ? { receiverAvatar: String(data.receiverAvatar) } : {}),
+          },
+        });
+      }
+    });
+    return () => sub.remove();
+  }, [router]);
+
   const isAdmin = user && (user.role === 3 || user.role === 5);
 
   // 3. Quản lý việc Điều hướng (Guard Routes)
 useEffect(() => {
-  if (!isMounted || !navigationState?.key || isCheckingDB) return;
+  // Phải chờ: layout đã mount + đã đọc xong token + navigator đã sẵn sàng.
+  // Thiếu `isMounted`/`authReady` trong deps (bản cũ) khiến người chưa đăng nhập
+  // vẫn xem được màn hình đầu tiên khi mở app nguội.
+  if (!isMounted || !authReady || !navigationState?.key || isCheckingDB) return;
 
   const inAuthGroup = segments[0] === 'auth';
   const inAdminGroup = segments[0] === 'admin'; // Sửa lại: vì folder bạn là 'admin'
@@ -75,7 +119,7 @@ useEffect(() => {
       router.replace('/');
     }
     else if (isAdmin) {
-      if (segments.length === 0 || (!inAdminGroup && !isPostDetail)) {
+      if (!inAdminGroup && !isPostDetail) {
           router.replace('/admin');
         }
     }
@@ -85,8 +129,9 @@ useEffect(() => {
   }, 0);
 
   return () => clearTimeout(timeout);
-}, [isLoggedIn, segments, isAdmin, isCheckingDB]); // isAdmin là hằng số hoặc biến nhớ
-  if (!isMounted || !navigationState?.key) {
+}, [isMounted, authReady, isLoggedIn, segments, isAdmin, isCheckingDB, navigationState?.key, router]);
+
+  if (!isMounted || !authReady || !navigationState?.key) {
     return null; 
   }
   
@@ -105,11 +150,11 @@ useEffect(() => {
         headerShown: false,
       }}
     >
-      <Stack.Screen name="(man)/index" options={{ title: 'Trang Chủ', headerShown: true }} />
+      {/* Trang chủ và profile nằm trong group (main) nên không khai báo ở Stack gốc,
+          khai báo sai tên sẽ sinh warning "No route named ... exists in nested children". */}
       <Stack.Screen name="auth/verify-otp" />
       <Stack.Screen name="auth/login" options={{ title: 'Đăng nhập' }} />
       <Stack.Screen name="auth/register" options={{ title: 'Đăng ký' }} />
-      <Stack.Screen name="profile/update-infor" options={{ title: 'Thay đổi thông tin' }} />
       <Stack.Screen name="admin" />
       
     </Stack>

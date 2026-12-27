@@ -1,5 +1,13 @@
 import { PrismaClient, Prisma } from "@prisma/client";
 import { CreateRoomDto } from "../dto/createRooms.dto.js";
+import {
+    moderatePostImages,
+    serializeRejected,
+    AiImageRejectionError,
+} from "./image-moderation.service.js";
+import { registerImageHash } from "../../utils/image_validation.util.js";
+import { resolveWardId } from "../../utils/ward.util.js";
+import { schedulePostEmbedding } from "../../search/post-embedding.service.js";
 
 const prisma = new PrismaClient();
 
@@ -7,6 +15,42 @@ export const createPostRoom = async(userId: number, dto: CreateRoomDto )=>{
     const user = await prisma.users.findUnique({ where: {user_id: userId}});
     if(!user) throw new Error('Người dùng không tồn tại!');
     try{
+    const wardId = await resolveWardId(dto.address?.ward_name, dto.address?.detail);
+    if (!wardId) {
+        throw new Error('Không thể xác định phường/xã. Vui lòng chọn lại địa chỉ.');
+    }
+    // 0. Kiểm duyệt ảnh người bán tải lên trước khi lưu vào bài đăng
+    //    (loại ảnh mờ / chụp màn hình / chứa SĐT / chứa QR / trùng lặp)
+    //    Ảnh do AI tạo được TỰ PHÁT HIỆN qua metadata và tự gán nhãn.
+    const moderation = await moderatePostImages(
+        userId,
+        (dto as any).image_urls,
+    );
+
+    // Ảnh do AI tạo được TỰ ĐỘNG GÁN NHÃN và giữ lại.
+    // Chỉ HỦY bài khi không còn ảnh nào, hoặc TOÀN BỘ ảnh đều do AI tạo
+    // (bài đăng phải có ít nhất 1 ảnh chụp thật để người thuê tham khảo).
+    if (moderation.rejectPost) {
+        const aiCount = moderation.labeledAiImages.length;
+        const reason = moderation.allImagesAreAi
+            ? `Bài đăng đã bị hủy vì TẤT CẢ ${aiCount} ảnh đều do AI tạo.`
+            : 'Bài đăng đã bị hủy vì tất cả ảnh đều không đạt kiểm duyệt (mờ, chụp màn hình, có số điện thoại/QR code hoặc trùng lặp).';
+
+        const hint = moderation.allImagesAreAi
+            ? ' Bài đăng phải có ít nhất 1 ảnh chụp thật của phòng. Vui lòng thêm ảnh thực tế rồi đăng lại.'
+            : ' Vui lòng chọn ảnh khác rõ nét, là ảnh chụp thật và không chứa số điện thoại/QR code.';
+
+        throw new AiImageRejectionError(
+            `${reason}${hint}`,
+            moderation.labeledAiImages,
+            moderation.aiNotifId,
+            moderation.allImagesAreAi,
+        );
+    }
+
+    const validImageUrls = moderation.validUrls;
+    const moderatedMedia = moderation.media;
+
     const {
         original_price,
         discount_price,
@@ -29,15 +73,7 @@ export const createPostRoom = async(userId: number, dto: CreateRoomDto )=>{
     furnished: sourceFeatures?.furnished === true || sourceFeatures?.furnished === 'true' || Number(sourceFeatures?.furnished) === 1,
     has_balcony: sourceFeatures?.has_balcony === true || sourceFeatures?.has_balcony === 'true' || Number(sourceFeatures?.has_balcony) === 1,
 };
-    let wardId: number | null = null;
-        if (address?.ward_name) {
-            const ward = await prisma.wards.findFirst({
-                where: { ward_name: address.ward_name }
-            });
-            if (!ward) throw new Error(`Phường/Xã "${address.ward_name}" không tồn tại trong hệ thống!`);
-            wardId = ward.ward_id;
-        }
-return await prisma.$transaction(async (tx) => {
+const created = await prisma.$transaction(async (tx) => {
     const latValue = Number(address?.lat);
     const lngValue = Number(address?.lng);
 
@@ -78,17 +114,22 @@ return await prisma.$transaction(async (tx) => {
                 title: post.title,
                 content: post.content,
                 post_type: post.post_type || null,
+                // true nếu còn ảnh AI đã gán nhãn (để hiển thị nhãn “Ảnh do AI tạo”)
+                has_ai_images: moderation.hasAiImages,
             }
         })
-        let createdMedia: any[]=[];
-        const clientImages = (dto as any).image_urls;
-        if (clientImages) {
-    const finalImages = Array.isArray(clientImages) ? clientImages : [clientImages];
-
-    const mediaData = finalImages.map((url: string) => ({
-                post_id: newPost.post_id, 
-                file_url: url,            
-                file_type: 'image'        
+        let createdMedia: any[] = [];
+        // Chỉ lưu các ảnh đã vượt qua kiểm duyệt
+        if (validImageUrls.length > 0) {
+            const mediaData = moderatedMedia.map((m) => ({
+                post_id: newPost.post_id,
+                file_url: m.url,
+                file_type: 'image',
+                ai_declared: m.ai_declared,
+                ai_detected: m.ai_detected,
+                ai_confidence: m.ai_confidence,
+                ai_generator: m.ai_generator ?? null,
+                ai_signals: m.ai_signals,
             }));
 
             await tx.media.createMany({
@@ -96,22 +137,51 @@ return await prisma.$transaction(async (tx) => {
             });
 
             createdMedia = mediaData;
-}
+        }
+
+        const removedParts: string[] = [];
+        if (moderation.rejected.length > 0) removedParts.push(`đã xóa ${moderation.rejected.length} ảnh không hợp lệ`);
+        if (moderation.labeledAiImages.length > 0) removedParts.push(`đã tự động gán nhãn ${moderation.labeledAiImages.length} ảnh do AI tạo`);
 
         return { code: 1000,
-            message: 'Tạo phòng thành công',
+            message: removedParts.length > 0
+                ? `Tạo phòng thành công, ${removedParts.join(' và ')}`
+                : 'Tạo phòng thành công',
             data: {
                 room: newRoom,
                 post: {
                     ...newPost,
                     media: createdMedia
-                }
+                },
+                rejected_images: serializeRejected(moderation.rejected),
+                labeled_ai_images: moderation.labeledAiImages.map((img) => ({
+                    url: img.url,
+                    generator: img.generator,
+                    confidence: img.confidence,
+                    declared: img.declared,
+                    detected: img.detected,
+                })),
+                labeled_ai_count: moderation.labeledAiImages.length,
+                has_ai_images: moderation.hasAiImages,
+                undeclared_ai_count: moderation.undeclaredAiCount
             }
         }
-    })
+    });
+
+    // Sinh embedding ngữ nghĩa cho tin vừa tạo (chạy nền, không chặn response).
+    // Nếu embedding service đang tắt thì cron sẽ nhúng bù sau.
+    for (const image of moderation.media) await registerImageHash(image.url, image.phash);
+    schedulePostEmbedding(created.data.post.post_id);
+
+    return created;
     }
-    catch(e){
-        console.log(e);
+    catch(e: any){
+        // KHÔNG được nuốt lỗi ở đây: nuốt lỗi khiến controller trả về 200 với body rỗng
+        // và client chỉ hiện "Đăng bài không thành công!" mà không biết nguyên nhân.
+        console.error('Lỗi tại createPostRoom:', e);
+        // Giữ nguyên lỗi hủy bài vì ảnh AI (kèm notif_id) để controller trả về client
+        if (e instanceof AiImageRejectionError) throw e;
+        throw new Error(e?.message || 'Tạo phòng thất bại!');
     }
 
 }
@@ -175,19 +245,59 @@ export const updatePostRoom = async (userId: number, dto: any) => {
         });
         if (!room) throw new Error('Căn phòng không tồn tại!');
         if (userId !== room.owner_id) throw new Error('Bạn không có quyền sửa bài viết này!');
+        const existingPost = await prisma.posts.findFirst({
+            where: { post_id: Number(post_id), room_id: Number(room_id) },
+            select: { media: { where: { file_type: 'image' } } },
+        });
+        if (!existingPost) throw new Error('Bài đăng không thuộc căn phòng này!');
 
-        // 6. Xử lý tìm Ward ID
+        // 6. Xử lý tìm Ward ID (so khớp linh hoạt: có/không có tiền tố "Phường/Xã")
         let wardId: number | null = null;
         if (address.ward_name) {
-            const ward = await prisma.wards.findFirst({
-                where: { ward_name: address.ward_name }
-            });
-            if (!ward) throw new Error(`Phường/Xã "${address.ward_name}" không tồn tại trong hệ thống!`);
-            wardId = ward.ward_id;
+            wardId = await resolveWardId(address.ward_name, address.detail);
+            if (!wardId) throw new Error(`Phường/Xã "${address.ward_name}" không tồn tại trong hệ thống!`);
         }
 
+        // Kiểm duyệt ảnh mới (nếu có) trước khi cập nhật bài đăng.
+        // Ảnh AI được tự phát hiện và tự gán nhãn, không dùng cờ khai báo.
+        const moderation = await moderatePostImages(
+            userId,
+            dto.image_urls,
+            existingPost.media.map(({ file_url, ai_declared, ai_detected, ai_confidence, ai_generator, ai_signals }) => ({
+                url: file_url,
+                ai_declared,
+                ai_detected,
+                ai_confidence,
+                ai_generator,
+                ai_signals: Array.isArray(ai_signals)
+                    ? ai_signals.filter((signal): signal is string => typeof signal === 'string')
+                    : [],
+            })),
+        );
+
+        // Ảnh do AI tạo được tự động gán nhãn; chỉ hủy cập nhật khi không còn ảnh nào
+        // hoặc TOÀN BỘ ảnh đều do AI tạo.
+        if (moderation.rejectPost) {
+            const reason = moderation.allImagesAreAi
+                ? 'Cập nhật đã bị hủy vì tất cả ảnh hợp lệ đều do AI tạo.'
+                : 'Cập nhật đã bị hủy vì tất cả ảnh đều không đạt kiểm duyệt (mờ, chụp màn hình, có số điện thoại/QR code hoặc trùng lặp).';
+
+            const hint = moderation.allImagesAreAi
+                ? ' Bài đăng phải có ít nhất 1 ảnh chụp thật của phòng. Vui lòng thêm ảnh thực tế rồi cập nhật lại.'
+                : ' Vui lòng chọn ảnh khác rõ nét, là ảnh chụp thật và không chứa số điện thoại/QR code.';
+
+            throw new AiImageRejectionError(
+                `${reason}${hint}`,
+                moderation.labeledAiImages,
+                moderation.aiNotifId,
+                moderation.allImagesAreAi,
+            );
+        }
+
+        const validImageUrls = moderation.validUrls;
+
         // 7. Chạy Transaction cập nhật dữ liệu vào DB
-        return await prisma.$transaction(async (tx) => {
+        const updated = await prisma.$transaction(async (tx) => {
             
             // Cập nhật bảng Rooms
             const updatedRoom = await tx.rooms.update({
@@ -214,7 +324,9 @@ export const updatePostRoom = async (userId: number, dto: any) => {
                         ward_id: wardId || undefined,
                         detail: address.detail,
                         lat: latValue,
-                        lng: lngValue
+                        lng: lngValue,
+                        // Người dùng ghim toạ độ mới -> chính xác, không còn là tâm phường
+                        geo_source: 'exact',
                     }
                 });
             }
@@ -242,7 +354,7 @@ export const updatePostRoom = async (userId: number, dto: any) => {
 
             // Cập nhật bài Post
             let updatedPost = null;
-            if (post.title || post.content) {
+            if (post.title || post.content || dto.image_urls) {
                 updatedPost = await tx.posts.update({
                     where: { 
                         post_id: Number(post_id),
@@ -251,23 +363,30 @@ export const updatePostRoom = async (userId: number, dto: any) => {
                     data: {
                         title: post.title ? String(post.title) : undefined,
                         content: post.content ? String(post.content) : undefined,
-                        post_type: post.post_type ? String(post.post_type) : null
+                        post_type: post.post_type ? String(post.post_type) : null,
+                        // true nếu còn ảnh AI đã gán nhãn
+                        ...(dto.image_urls ? { has_ai_images: moderation.hasAiImages } : {}),
                     }
                 });
             }
 
-            // Cập nhật danh sách Media ảnh (image_urls)
+            // Cập nhật danh sách Media ảnh (image_urls) — chỉ lưu ảnh hợp lệ
             if (dto.image_urls) {
                 await tx.media.deleteMany({
                     where: { post_id: Number(post_id) }
                 });
 
-                if (post.media && post.media.length > 0) {
+                if (moderation.media.length > 0) {
                     await tx.media.createMany({
-                        data: post.media.map((m: any) => ({
+                        data: moderation.media.map((m) => ({
                             post_id: Number(post_id),
-                            file_url: m.file_url,
-                            file_type: 'image'
+                            file_url: m.url,
+                            file_type: 'image',
+                            ai_declared: m.ai_declared,
+                            ai_detected: m.ai_detected,
+                            ai_confidence: m.ai_confidence,
+                            ai_generator: m.ai_generator ?? null,
+                            ai_signals: m.ai_signals,
                         }))
                     });
                 }
@@ -275,16 +394,43 @@ export const updatePostRoom = async (userId: number, dto: any) => {
 
             return {
                 code: 1000,
-                message: 'Cập nhật phòng thành công!',
+                message: (() => {
+                    const parts: string[] = [];
+                    if (moderation.rejected.length > 0) parts.push(`đã xóa ${moderation.rejected.length} ảnh không hợp lệ`);
+                    if (moderation.labeledAiImages.length > 0) parts.push(`đã tự động gán nhãn ${moderation.labeledAiImages.length} ảnh do AI tạo`);
+                    return parts.length > 0
+                        ? `Cập nhật phòng thành công, ${parts.join(' và ')}`
+                        : 'Cập nhật phòng thành công!';
+                })(),
                 data: {
                     room: updatedRoom,
-                    post: updatedPost
+                    post: updatedPost,
+                    rejected_images: serializeRejected(moderation.rejected),
+                    labeled_ai_images: moderation.labeledAiImages.map((img) => ({
+                        url: img.url,
+                        generator: img.generator,
+                        confidence: img.confidence,
+                        declared: img.declared,
+                        detected: img.detected,
+                    })),
+                    labeled_ai_count: moderation.labeledAiImages.length,
+                    has_ai_images: moderation.hasAiImages,
+                    undeclared_ai_count: moderation.undeclaredAiCount
                 }
             };
         });
 
+        // Sinh lại embedding vì tiêu đề / nội dung / giá / tiện ích có thể đã đổi.
+        // indexPostEmbedding tự bỏ qua nếu content_hash không đổi.
+        for (const image of moderation.media) await registerImageHash(image.url, image.phash);
+        schedulePostEmbedding(Number(post_id));
+
+        return updated;
+
     } catch (error: any) {
         console.error(" Lỗi tại updatePostRoom:", error);
+        // Giữ nguyên lỗi hủy bài vì ảnh AI để controller trả đúng mã/thông tin
+        if (error instanceof AiImageRejectionError) throw error;
         throw new Error(error.message || "Cập nhật phòng thất bại!");
     }
 };
@@ -360,11 +506,53 @@ export const getListPost = async (dto: any) => {
     const where: any = {};
     const roomConditions: any = {}; // Tạo một object gom tất cả bộ lọc liên quan đến Room
 
-    if (searchText) {
-        where.OR = [
-            { title: { contains: searchText, mode: 'insensitive' } },
-            { content: { contains: searchText, mode: 'insensitive' } }
-        ];
+    if (searchText && String(searchText).trim()) {
+        const rawQuery = String(searchText).trim();
+        // Tách thành từ khoá: mọi từ đều phải xuất hiện (AND), không phân biệt dấu
+        const tokens = rawQuery
+            .split(/\s+/)
+            .map((t) => t.trim())
+            .filter((t) => t.length >= 2)
+            .slice(0, 8);
+
+        if (tokens.length === 0) {
+            tokens.push(rawQuery);
+        }
+
+        try {
+            // Tìm post_id khớp (bỏ dấu, không phân biệt hoa/thường) trên
+            // tiêu đề + nội dung + địa chỉ + phường
+            const searchable = Prisma.sql`
+                immutable_unaccent(lower(
+                    coalesce(p."title", '') || ' ' ||
+                    coalesce(p."content", '') || ' ' ||
+                    coalesce(ad."detail", '') || ' ' ||
+                    coalesce(wd."ward_name", '')
+                ))
+            `;
+
+            const conditions = tokens.map((token) =>
+                Prisma.sql`${searchable} LIKE immutable_unaccent(lower(${`%${token}%`}))`
+            );
+
+            const matched = await prisma.$queryRaw<Array<{ post_id: number }>>`
+                SELECT p."post_id"
+                FROM "Posts" p
+                LEFT JOIN "Rooms" rm       ON rm."room_id" = p."room_id"
+                LEFT JOIN "Addresses" ad   ON ad."address_id" = rm."address_id"
+                LEFT JOIN "Wards" wd       ON wd."ward_id" = ad."ward_id"
+                WHERE ${Prisma.join(conditions, ' AND ')}
+                LIMIT 5000
+            `;
+
+            where.post_id = { in: matched.map((r) => r.post_id) };
+        } catch (searchErr) {
+            console.error('Lỗi tìm kiếm nâng cao, dùng fallback:', searchErr);
+            where.OR = [
+                { title: { contains: rawQuery, mode: 'insensitive' } },
+                { content: { contains: rawQuery, mode: 'insensitive' } },
+            ];
+        }
     }
 
     //  2. BỘ LỌC GIÁ (Gom vào roomConditions phẳng)
@@ -436,12 +624,16 @@ export const getListPost = async (dto: any) => {
             post_id: true,
             title: true,
             content: true,
+            post_type: true,
+            has_ai_images: true,
             created_at: true,
             media: {
                 select: {
                     media_id: true,
                     file_url: true,
                     file_type: true,
+                    ai_declared: true,
+                    ai_detected: true,
                 }
             },
             room: {

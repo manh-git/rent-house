@@ -10,7 +10,7 @@ export default function OTPVerifyScreen() {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [countdown, setCountdown] = useState(60);
-  const inputs = useRef<TextInput[]>([]);
+  const inputs = useRef<React.ComponentRef<typeof TextInput>[]>([]);
   const router = useRouter();
   // Đếm ngược resend
   useEffect(() => {

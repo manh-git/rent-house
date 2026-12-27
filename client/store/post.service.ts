@@ -1,6 +1,7 @@
 import { API } from '@/store/authStore';
 
 export interface PostFilter {
+  search?: string;
   minPrice?: number;
   maxPrice?: number;
   minArea?: number;

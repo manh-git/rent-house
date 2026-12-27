@@ -1,0 +1,13 @@
+{
+  "llm_model": "gemini-3.1-flash-lite",
+  "embedding_model": "intfloat/multilingual-e5-small",
+  "posts": 2045,
+  "indexed": 2045,
+  "date": "2026-12-23",
+  "transport": "localhost HTTP, sequential, limit=10",
+  "hardware": {
+    "cpu": "Intel(R) Core(TM) 7 150U",
+    "ram_gib": 16,
+    "os": "Windows 10.0.26300"
+  }
+}

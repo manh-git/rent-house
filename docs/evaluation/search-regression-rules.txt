@@ -1,0 +1,309 @@
+﻿====================================================================================================
+LLM: CHƯA cấu hình -> dùng rule-based
+Số câu test: 48
+====================================================================================================
+
+[ 1] phòng dưới 3 triệu gần Bách Khoa, có gác xép, cho nuôi mèo
+     PASS | nguồn=rules | giá=null..3.0tr | dt=-..- | pn=- | ward=- | q=-
+     không có cột: gac xep, cho nuoi meo
+     gợi ý phường: Phường Bạch Mai
+     semantic: "gần Phường Bạch Mai. gac xep, cho nuoi meo"
+     -> 5 kết quả | vector=true | db=230ms | top1: "Apartment HC Luxury số 37 ngõ 259 phố Vọng thông n" sim=0.8555 | cách 230 m
+
+[ 2] phòng trọ 2 triệu rưỡi
+     PASS | nguồn=rules | giá=null..2.5tr | dt=-..- | pn=- | ward=- | q=-
+     semantic: "phòng trọ 2 triệu rưỡi"
+     -> 5 kết quả | vector=true | db=293ms | top1: "Cho thuê phòng trọ giá rẻ" sim=0.9
+
+[ 3] phòng 3tr5 có wifi
+     PASS | nguồn=rules | giá=null..3.5tr | dt=-..- | pn=- | ward=- | q=-
+     tiện ích: has_wifi
+     semantic: "phòng 3tr5 có wifi"
+     -> 5 kết quả | vector=true | db=174ms | top1: "Phòng thoáng cực, thang bộ rộng thênh thang, đối d" sim=0.8868
+
+[ 4] phòng từ 2 đến 3 triệu
+     PASS | nguồn=rules | giá=2.0tr..3.0tr | dt=-..- | pn=- | ward=- | q=-
+     semantic: "phòng từ 2 đến 3 triệu"
+     -> 5 kết quả | vector=true | db=336ms | top1: "PHÒNG TRỌ 27M2 VĨNH THANH - FULL NỘI THẤT - 3 TRIỆ" sim=0.8937
+
+[ 5] phòng khoảng 2-3 triệu ở quận Cầu Giấy
+     PASS | nguồn=rules | giá=2.0tr..3.0tr | dt=-..- | pn=- | ward=- | q=Cầu Giấy
+     semantic: "phòng khoảng 2-3 triệu ở quận Cầu Giấy"
+     -> 5 kết quả | vector=true | db=53ms | top1: "💰 Giá phòng: 3.000.000đ/tháng (full nội thất)" sim=0.9123
+
+[ 6] phòng dưới 3 triệu rưỡi
+     PASS | nguồn=rules | giá=null..3.5tr | dt=-..- | pn=- | ward=- | q=-
+     semantic: "phòng dưới 3 triệu rưỡi"
+     -> 5 kết quả | vector=true | db=443ms | top1: "Phòng trọ 35m2 có gác xép, vệ sinh khép kín, bình " sim=0.8782
+
+[ 7] phòng 2.500.000đ
+     PASS | nguồn=rules | giá=null..2.5tr | dt=-..- | pn=- | ward=- | q=-
+     semantic: "phòng 2.500.000đ"
+     -> 5 kết quả | vector=true | db=257ms | top1: "P trọ 21m2 full NT gần bệnh viện huyện, 2tr" sim=0.8894
+
+[ 8] phòng 300k
+     PASS | nguồn=rules | giá=null..300k | dt=-..- | pn=- | ward=- | q=-
+     semantic: "phòng 300k"
+     -> 0 kết quả | vector=true | db=13ms
+     -> đã nới: price_max, price_max
+
+[ 9] phòng trên 2 triệu có điều hoà
+     PASS | nguồn=rules | giá=2.0tr..null | dt=-..- | pn=- | ward=- | q=-
+     tiện ích: has_air_con
+     semantic: "phòng trên 2 triệu có điều hoà"
+     -> 5 kết quả | vector=true | db=422ms | top1: "Cho thuê phòng ở tầng 2 giá 2tr500, nước 120k/1ngư" sim=0.8969
+
+[10] phòng 25m2 có ban công
+     PASS | nguồn=rules | giá=null..null | dt=25..- | pn=- | ward=- | q=-
+     tiện ích: has_balcony
+     semantic: "phòng 25m2 có ban công"
+     -> 5 kết quả | vector=true | db=91ms | top1: "Chính chủ cho thuê phòng trọ 25m2 tại ngõ 151 Láng" sim=0.8976
+
+[11] phòng 20-30m2
+     PASS | nguồn=rules | giá=null..null | dt=20..30 | pn=- | ward=- | q=-
+     semantic: "phòng 20-30m2"
+     -> 5 kết quả | vector=true | db=236ms | top1: "Phòng trọ 20m2, trong" sim=0.9026
+
+[12] phòng từ 5 triệu đến 10 triệu
+     PASS | nguồn=rules | giá=5.0tr..10.0tr | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=none | bán kính=- (-) | tâm=-
+     semantic: "phòng từ 5 triệu đến 10 triệu"
+     -> 5 kết quả | vector=true | db=146ms | top1: "[Còn phòng] Studio mini 28m² Vĩnh Hưng, gần trạm x" sim=0.8889
+
+[13] phòng từ 5tr đến 10tr
+     PASS | nguồn=rules | giá=5.0tr..10.0tr | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=none | bán kính=- (-) | tâm=-
+     semantic: "phòng từ 5tr đến 10tr"
+     -> 5 kết quả | vector=true | db=208ms | top1: "Studio mini giá rẻ 5tr/tháng gần chợ Nghĩa Tân, Ng" sim=0.8817
+
+[14] phòng 5 triệu đến 10 triệu
+     PASS | nguồn=rules | giá=5.0tr..10.0tr | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=none | bán kính=- (-) | tâm=-
+     semantic: "phòng 5 triệu đến 10 triệu"
+     -> 5 kết quả | vector=true | db=154ms | top1: "[Còn phòng] Studio mini 28m² Vĩnh Hưng, gần trạm x" sim=0.8918
+
+[15] phòng từ 5 đến 10 triệu
+     PASS | nguồn=rules | giá=5.0tr..10.0tr | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=none | bán kính=- (-) | tâm=-
+     semantic: "phòng từ 5 đến 10 triệu"
+     -> 5 kết quả | vector=true | db=135ms | top1: "[Còn phòng] Studio mini 28m² Vĩnh Hưng, gần trạm x" sim=0.8875
+
+[16] phòng từ 500k đến 1 triệu
+     PASS | nguồn=rules | giá=500k..1.0tr | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=none | bán kính=- (-) | tâm=-
+     semantic: "phòng từ 500k đến 1 triệu"
+     -> 5 kết quả | vector=true | db=20ms | top1: "Nhà bác có phòng thuê trọ giá rẻ chỉ từ 800 đến 1đ" sim=0.8801
+
+[17] phòng có diện tích từ 10m2 đến 30m2
+     PASS | nguồn=rules | giá=null..null | dt=10..30 | pn=- | ward=- | q=-
+     geo: mode=none | bán kính=- (-) | tâm=-
+     semantic: "phòng có diện tích từ 10m2 đến 30m2"
+     -> 5 kết quả | vector=true | db=272ms | top1: "Còn phòng Studio 30m2 có Bếp và Ban công tách biệt" sim=0.885
+
+[18] phòng diện tích từ 10 đến 30 m2
+     PASS | nguồn=rules | giá=null..null | dt=10..30 | pn=- | ward=- | q=-
+     geo: mode=none | bán kính=- (-) | tâm=-
+     semantic: "phòng diện tích từ 10 đến 30 m2"
+     -> 5 kết quả | vector=true | db=367ms | top1: "Cho thuê phòng diện tích 30m2 tại ngõ 243 ngọc thu" sim=0.8862
+
+[19] phòng từ 20m2 đến 30m2 dưới 5 triệu
+     PASS | nguồn=rules | giá=null..5.0tr | dt=20..30 | pn=- | ward=- | q=-
+     geo: mode=none | bán kính=- (-) | tâm=-
+     semantic: "phòng từ 20m2 đến 30m2 dưới 5 triệu"
+     -> 5 kết quả | vector=true | db=273ms | top1: "Phòng trọ 20m2, trong" sim=0.8963
+
+[20] phòng 2 phòng ngủ gần Hồ Gươm
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=2 | ward=- | q=-
+     gợi ý phường: Phường Hoàn Kiếm
+     semantic: "gần Phường Hoàn Kiếm"
+     -> 5 kết quả | vector=true | db=46ms | top1: "CHO THUÊ NHÀ TẬP THỂ – TRUNG TÂM HÀ NỘI – Ở NGAY �" sim=0.8761 | cách 1,3 km
+
+[21] phòng trọ phường Bạch Mai giá rẻ
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=Phường Bạch Mai | q=-
+     semantic: "phòng trọ phường Bạch Mai giá rẻ"
+     -> 5 kết quả | vector=true | db=45ms | top1: "Phòng trọ mới xây Bạch Mai 31m² còn 1 phòng duy nh" sim=0.9265
+
+[22] phòng quận Hai Bà Trưng dưới 4 triệu
+     PASS | nguồn=rules | giá=null..4.0tr | dt=-..- | pn=- | ward=- | q=Hai Bà Trưng
+     semantic: "phòng quận Hai Bà Trưng dưới 4 triệu"
+     -> 5 kết quả | vector=true | db=143ms | top1: "Cho thuê Phòng tầng 3,4, Diện tích mỗi phòng 25m2" sim=0.9089
+
+[23] phòng full nội thất có chỗ để xe
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     tiện ích: has_parking, furnished
+     semantic: "phòng full nội thất có chỗ để xe"
+     -> 5 kết quả | vector=true | db=257ms | top1: "Phòng khép kín, full đồ, 3 cửa sổ. Nội thất: Giườn" sim=0.901
+
+[24] phòng trọ gần Keangnam
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     gợi ý phường: Phường Yên Hoà
+     semantic: "gần Phường Yên Hoà"
+     -> 5 kết quả | vector=true | db=165ms | top1: "Cho thuê Phòng trọ ở ghép gần Keangnam Landmark 72" sim=0.8722 | cách 640 m
+
+[25] phòng cho sinh viên gần đại học Bách Khoa dưới 2tr5
+     PASS | nguồn=rules | giá=null..2.5tr | dt=-..- | pn=- | ward=- | q=-
+     không có cột: cho sinh vien
+     gợi ý phường: Phường Bạch Mai
+     semantic: "gần Phường Bạch Mai. cho sinh vien"
+     -> 5 kết quả | vector=true | db=102ms | top1: "Chung cư mini Ngach 71 gốc đề Minh Khai và ngõ 254" sim=0.858 | cách 280 m
+
+[26] studio 30m2 ở Tây Hồ
+     PASS | nguồn=rules | giá=null..null | dt=30..- | pn=- | ward=Phường Tây Hồ | q=-
+     semantic: "studio 30m2 ở Tây Hồ"
+     -> 5 kết quả | vector=true | db=9ms | top1: "Cho thuê phòng trọ   - Số 25 ngách 310/21  Nghi Tà" sim=0.8696
+
+[27] phòng cho nam trong khoảng giá 5 triệu gần hồ tây
+     PASS | nguồn=rules | giá=null..5.0tr | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=3 (default) | tâm=Hồ Tây
+     gợi ý phường: Phường Tây Hồ
+     semantic: "gần Phường Tây Hồ"
+     -> 5 kết quả | vector=true | db=179ms | top1: "Giá: 3,x triệu/tháng (x tiểu học, hỗ trợ tiền cọc " sim=0.8893 | cách 550 m
+
+[28] phòng cho nữ gần Bách Khoa dưới 3 triệu
+     PASS | nguồn=rules | giá=null..3.0tr | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=3 (default) | tâm=Đại học Bách Khoa Hà Nội
+     gợi ý phường: Phường Bạch Mai
+     semantic: "gần Phường Bạch Mai"
+     -> 5 kết quả | vector=true | db=152ms | top1: "Còn phòng cho thuê tầng 2 và tầng 5." sim=0.8813 | cách 320 m
+
+[29] phòng ưu tiên nữ ở Cầu Giấy
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=Phường Cầu Giấy | q=-
+     geo: mode=ward | bán kính=- (-) | tâm=-
+     semantic: "phòng ưu tiên nữ ở Cầu Giấy"
+     -> 5 kết quả | vector=true | db=97ms | top1: "Chính chủ cho thuê phòng 35m2 có ban công tầng 4 n" sim=0.8891
+
+[30] phòng cho nam giới ở ghép quận Thanh Xuân
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=Thanh Xuân
+     geo: mode=ward | bán kính=- (-) | tâm=-
+     không có cột: o ghep
+     semantic: "o ghep"
+     -> 5 kết quả | vector=true | db=72ms | top1: "CÒN SLOT Ở GHÉP CHO CẢ NAM VÀ NỮ - Giá chỉ 1tr2/th" sim=0.8169
+
+[31] phòng nam nữ đều được dưới 4 triệu
+     PASS | nguồn=rules | giá=null..4.0tr | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=none | bán kính=- (-) | tâm=-
+     semantic: "phòng nam nữ đều được dưới 4 triệu"
+     -> 5 kết quả | vector=true | db=468ms | top1: "Mình đang còn 1 phòng trống cho thuê trong nhà 4 t" sim=0.8766
+
+[32] phòng không giới hạn giới tính gần Hồ Gươm
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=3 (default) | tâm=Hồ Gươm
+     gợi ý phường: Phường Hoàn Kiếm
+     semantic: "gần Phường Hoàn Kiếm"
+     -> 5 kết quả | vector=true | db=79ms | top1: "Phòng trọ ở ghép Hoàn Kiếm 19m² còn 1 phòng duy nh" sim=0.8848 | cách 190 m
+
+[33] phòng gần hồ tây dưới 5 triệu
+     PASS | nguồn=rules | giá=null..5.0tr | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=3 (default) | tâm=Hồ Tây
+     gợi ý phường: Phường Tây Hồ
+     semantic: "gần Phường Tây Hồ"
+     -> 5 kết quả | vector=true | db=117ms | top1: "Giá: 3,x triệu/tháng (x tiểu học, hỗ trợ tiền cọc " sim=0.8893 | cách 550 m
+
+[34] phòng gần Bách Khoa dưới 3 triệu
+     PASS | nguồn=rules | giá=null..3.0tr | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=3 (default) | tâm=Đại học Bách Khoa Hà Nội
+     gợi ý phường: Phường Bạch Mai
+     semantic: "gần Phường Bạch Mai"
+     -> 5 kết quả | vector=true | db=68ms | top1: "Apartment HC Luxury số 37 ngõ 259 phố Vọng thông n" sim=0.8712 | cách 230 m
+
+[35] cách RMIT 500m
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=0.5 (explicit) | tâm=Đại học RMIT Hà Nội
+     gợi ý phường: Phường Giảng Võ
+     semantic: "gần Phường Giảng Võ"
+     -> 5 kết quả | vector=true | db=33ms | top1: "Mình còn phòng này ở Ngõ 9 Đào Tấn. Rộng khoảng 20" sim=0.84 | cách 330 m
+
+[36] 3-5km quanh Mỹ Đình
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=5 (explicit) | tâm=Sân vận động Quốc gia Mỹ Đình
+     gợi ý phường: Phường Từ Liêm
+     semantic: "gần Phường Từ Liêm"
+     -> 5 kết quả | vector=true | db=213ms | top1: "Địa chỉ: ngõ 49 Lê Đức Thọ gần bến xe Mỹ Đình, gần" sim=0.873 | cách 530 m
+
+[37] phòng 25m2 gần Bách Khoa
+     PASS | nguồn=rules | giá=null..null | dt=25..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=3 (default) | tâm=Đại học Bách Khoa Hà Nội
+     gợi ý phường: Phường Bạch Mai
+     semantic: "gần Phường Bạch Mai"
+     -> 5 kết quả | vector=true | db=52ms | top1: "🎉 KHAI TRƯƠNG PHÒNG FULL ĐỒ 25M² – 162/29 LÊ TRỌN" sim=0.8769 | cách 280 m
+
+[38] phòng 30m cách Bách Khoa 2km
+     PASS | nguồn=rules | giá=null..null | dt=30..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=2 (explicit) | tâm=Đại học Bách Khoa Hà Nội
+     gợi ý phường: Phường Bạch Mai
+     semantic: "gần Phường Bạch Mai"
+     -> 5 kết quả | vector=true | db=14ms | top1: "Phòng trọ mới xây Bạch Mai 31m² còn 1 phòng duy nh" sim=0.8843 | cách 310 m
+
+[39] phòng ở Cầu Giấy
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=Phường Cầu Giấy | q=-
+     geo: mode=ward | bán kính=- (-) | tâm=-
+     semantic: "phòng ở Cầu Giấy"
+     -> 5 kết quả | vector=true | db=42ms | top1: "phòng trọ cầu giấy vskk đủ đồ t4 lh ***" sim=0.9085
+
+[40] gần địa danh không có trong bảng
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=none | bán kính=- (-) | tâm=-
+     không có cột: dia danh
+     semantic: "gần địa danh không có trong bảng"
+     -> 5 kết quả | vector=true | db=1034ms | top1: "PHÒNG ĐẸP  FULL ĐỒ  VỊ TRÍ ĐẮC ĐỊA  CHỈ XÁCH VALI " sim=0.835
+
+[41] bán kính 1km quanh Hồ Gươm
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=1 (explicit) | tâm=Hồ Gươm
+     gợi ý phường: Phường Hoàn Kiếm
+     semantic: "gần Phường Hoàn Kiếm"
+     -> 5 kết quả | vector=true | db=6ms | top1: "Phòng trọ ở ghép Hoàn Kiếm 19m² còn 1 phòng duy nh" sim=0.8848 | cách 190 m
+
+[42] phòng trong vòng 2 km quanh Keangnam
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=2 (explicit) | tâm=Keangnam Landmark 72
+     gợi ý phường: Phường Yên Hoà
+     semantic: "gần Phường Yên Hoà"
+     -> 5 kết quả | vector=true | db=155ms | top1: "Cho thuê Phòng trọ ở ghép gần Keangnam Landmark 72" sim=0.8722 | cách 640 m
+
+[43] phòng gần đại học Bách Khoa cho sinh viên
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=3 (default) | tâm=Đại học Bách Khoa Hà Nội
+     không có cột: cho sinh vien
+     gợi ý phường: Phường Bạch Mai
+     semantic: "gần Phường Bạch Mai. cho sinh vien"
+     -> 5 kết quả | vector=true | db=418ms | top1: "CHO THUÊ PHÒNG TRỌ SINH VIÊN 23M² GẦN CHỢ THANH NH" sim=0.8748 | cách 240 m
+
+[44] phòng quanh chợ Hôm 1,5km
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=1.5 (explicit) | tâm=Chợ Hôm
+     gợi ý phường: Phường Hai Bà Trưng
+     semantic: "gần Phường Hai Bà Trưng"
+     -> 5 kết quả | vector=true | db=29ms | top1: "Phòng sạch sẽ, thoáng mát, đầy đủ tiện nghi, đi lạ" sim=0.8707 | cách 70 m
+
+[45] phòng cách bến xe Giáp Bát 3km
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=3 (explicit) | tâm=Bến xe Giáp Bát
+     gợi ý phường: Phường Hoàng Mai
+     semantic: "gần Phường Hoàng Mai"
+     -> 5 kết quả | vector=true | db=217ms | top1: "CHO THUÊ PHÒNG KHU VỰC HOÀNG MAI. MẶT NGÕ 4 KIM ĐỒ" sim=0.8845 | cách 150 m
+
+[46] phòng gần Hồ Tây dưới 5 triệu
+     PASS | nguồn=rules | giá=null..5.0tr | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=3 (default) | tâm=Hồ Tây
+     gợi ý phường: Phường Tây Hồ
+     semantic: "gần Phường Tây Hồ"
+     -> 5 kết quả | vector=true | db=122ms | top1: "Giá: 3,x triệu/tháng (x tiểu học, hỗ trợ tiền cọc " sim=0.8893 | cách 550 m
+
+[47] phòng gần Times City 2km có wifi
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=-
+     geo: mode=radius | bán kính=2 (explicit) | tâm=Times City
+     tiện ích: has_wifi
+     gợi ý phường: Phường Vĩnh Tuy
+     semantic: "gần Phường Vĩnh Tuy"
+     -> 5 kết quả | vector=true | db=17ms | top1: "Chuyển vào được luôn ạ, ngay Vĩnh Tuy gần HUBT đi " sim=0.8888 | cách 630 m
+
+[48] phòng ở quận Cầu Giấy
+     PASS | nguồn=rules | giá=null..null | dt=-..- | pn=- | ward=- | q=Cầu Giấy
+     geo: mode=ward | bán kính=- (-) | tâm=-
+     semantic: "phòng ở quận Cầu Giấy"
+     -> 5 kết quả | vector=true | db=105ms | top1: "Cho thuê 1 phòng tại 59 quan hoa, cầu giấy. Rộng r" sim=0.9053
+
+====================================================================================================
+KẾT QUẢ: 48/48 PASS | schema lỗi: 0 | bịa phường: 0 | vi phạm khoảng giá/diện tích: 0 | vi phạm giới tính: 0
+====================================================================================================

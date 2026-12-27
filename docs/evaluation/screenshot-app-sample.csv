@@ -1,0 +1,6 @@
+file,expected_positive,before_score,after_score,before_positive,after_positive
+logs\rel1.png,1,0.8644520397610135,1.0,1,1
+logs\rel3.png,1,0.8822708901158086,1.0,1,1
+logs\rel11.png,1,0.572129543043066,1.0,1,1
+logs\rel12.png,1,0.3473770052026819,1.0,0,1
+logs\rel13.png,1,0.7737708210839165,1.0,1,1

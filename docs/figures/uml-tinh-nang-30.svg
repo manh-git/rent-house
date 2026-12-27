@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 455" width="860" height="455" role="img">
+  <title>Sơ đồ lớp – Tìm kiếm phòng trọ thông minh</title>
+  <rect width="100%" height="100%" fill="white"/>
+  <g font-family="Arial, sans-serif" font-size="13" fill="#0f172a">
+    <rect x="110" y="26" width="310" height="85" fill="#eef2ff" stroke="#475569"/>
+    <path d="M110 52h310" stroke="#475569"/>
+    <text x="265" y="44" text-anchor="middle" font-weight="bold">Addresses</text>
+    <text x="122" y="70">lat: Decimal</text>
+    <text x="122" y="85">lng: Decimal</text>
+    <text x="122" y="100">geo_source: String</text>
+    <rect x="110" y="131" width="310" height="70" fill="#eef2ff" stroke="#475569"/>
+    <path d="M110 157h310" stroke="#475569"/>
+    <text x="265" y="149" text-anchor="middle" font-weight="bold">Rooms</text>
+    <text x="122" y="175">original_price: Decimal [0..1]</text>
+    <text x="122" y="190">is_rented: Boolean</text>
+    <rect x="110" y="236" width="310" height="70" fill="#eef2ff" stroke="#475569"/>
+    <path d="M110 262h310" stroke="#475569"/>
+    <text x="265" y="254" text-anchor="middle" font-weight="bold">Posts</text>
+    <text x="122" y="280">title: String [0..1]</text>
+    <text x="122" y="295">content: String [0..1]</text>
+    <rect x="110" y="341" width="310" height="85" fill="#eef2ff" stroke="#475569"/>
+    <path d="M110 367h310" stroke="#475569"/>
+    <text x="265" y="359" text-anchor="middle" font-weight="bold">PostEmbeddings</text>
+    <text x="122" y="385">embedding_model: String</text>
+    <text x="122" y="400">dim: Integer</text>
+    <text x="122" y="415">embedding: Vector [0..1]</text>
+    <path d="M420 73H460V166H420" fill="none" stroke="#475569"/>
+    <text x="468" y="119.5" paint-order="stroke" stroke="white" stroke-width="5">định vị</text>
+    <text x="430.5" y="66" text-anchor="middle" font-size="13">1</text><text x="437" y="159" text-anchor="middle" font-size="13">0..*</text>
+    <path d="M420 178H460V271H420" fill="none" stroke="#475569"/>
+    <text x="468" y="224.5" paint-order="stroke" stroke="white" stroke-width="5">được đăng</text>
+    <text x="430.5" y="195" text-anchor="middle" font-size="13">1</text><text x="438" y="264" text-anchor="middle" font-size="13">0..1</text>
+    <path d="M420 283H460V376H420" fill="none" stroke="#475569"/>
+    <text x="468" y="329.5" paint-order="stroke" stroke="white" stroke-width="5">được lập chỉ mục</text>
+    <text x="430.5" y="300" text-anchor="middle" font-size="13">1</text><text x="438" y="369" text-anchor="middle" font-size="13">0..1</text>
+  </g>
+</svg>

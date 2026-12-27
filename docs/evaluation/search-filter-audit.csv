@@ -1,0 +1,55 @@
+query_id,query,source,field,expected,actual,status
+1,dưới 3 triệu,llm,price_max,3000000,3000000,pass
+2,trên 2 triệu,llm,price_min,2000000,2000000,pass
+3,2-3 triệu,llm,price_min,2000000,2000000,pass
+3,2-3 triệu,llm,price_max,3000000,3000000,pass
+4,2 triệu rưỡi,llm,price_max,2500000,2500000,pass
+5,2tr5,llm,price_max,2500000,2500000,pass
+6,3tr5,llm,price_max,3500000,3500000,pass
+7,1tr2,llm,price_max,1200000,1200000,pass
+8,2000000,llm,price_max,2000000,2000000,pass
+9,2.500.000,llm,price_max,2500000,2500000,pass
+10,300k,llm,price_max,300000,300000,pass
+11,tối đa 4 triệu,llm,price_max,4000000,4000000,pass
+12,tối thiểu 1tr5,llm,price_min,1500000,1500000,pass
+13,dưới 3tr5,llm,price_max,3500000,3500000,pass
+14,không quá 5 triệu,llm,price_max,5000000,5000000,pass
+15,3 triệu trở lên,llm,price_min,3000000,3000000,pass
+16,4 triệu 5,llm,price_max,4500000,4500000,pass
+17,7tr,rules,price_max,7000000,7000000,pass
+18,"1,5 triệu",rules,price_max,1500000,1500000,pass
+19,tầm 3 triệu,rules,price_max,3000000,3000000,pass
+20,10 triệu,rules,price_max,10000000,10000000,pass
+21,25m2,rules,area_min,25,25,pass
+22,20-30m2,rules,area_min,20,20,pass
+22,20-30m2,rules,area_max,30,30,pass
+23,trên 30m2,rules,area_min,30,30,pass
+24,dưới 20m2,rules,area_max,20,20,pass
+25,15 mét vuông,rules,area_min,15,15,pass
+26,40m²,rules,area_min,40,40,pass
+27,18-25m2,rules,area_min,18,18,pass
+27,18-25m2,rules,area_max,25,25,pass
+28,35m2,rules,area_min,35,35,pass
+29,12m2,rules,area_min,12,12,pass
+30,45m2,rules,area_min,45,45,pass
+31,30m vuông,rules,area_min,30,30,pass
+32,100m2,rules,area_min,100,100,pass
+76,2 phòng ngủ,rules,bedrooms,2,2,pass
+77,3 phòng ngủ,rules,bedrooms,3,3,pass
+78,1 phòng ngủ,rules,bedrooms,1,1,pass
+79,2 ngủ 1 wc,rules,bedrooms,2,2,pass
+79,2 ngủ 1 wc,rules,bathrooms,1,1,pass
+80,2pn 2wc,rules,bedrooms,2,2,pass
+80,2pn 2wc,rules,bathrooms,2,2,pass
+81,2 wc,rules,bathrooms,2,2,pass
+86,cầu giấy 3 triệu,rules,price_max,3000000,3000000,pass
+87,khương đình 2 triệu,rules,price_max,2000000,2000000,pass
+88,bạch mai 25m2,rules,area_min,25,25,pass
+89,wifi 2-3 triệu,rules,price_min,2000000,2000000,pass
+89,wifi 2-3 triệu,rules,price_max,3000000,3000000,pass
+90,ban công dưới 5 triệu,rules,price_max,5000000,5000000,pass
+91,full nội thất 3tr5,rules,price_max,3500000,3500000,pass
+92,hà đông 25m2 3 triệu,rules,price_max,3000000,3000000,pass
+92,hà đông 25m2 3 triệu,rules,area_min,25,25,pass
+93,láng 30m2 wifi,rules,area_min,30,30,pass
+95,chung chủ 2tr,rules,price_max,2000000,2000000,pass

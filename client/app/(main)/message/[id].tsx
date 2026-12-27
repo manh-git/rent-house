@@ -13,6 +13,9 @@ import * as ImagePicker from 'expo-image-picker';
 import EmojiPicker, { EmojiType } from 'rn-emoji-keyboard';
 import { uploadImageToCloudinary } from '@/utils/upload';
 import ImageViewer from 'react-native-image-zoom-viewer';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import AppointmentCard, { ViewingAppointment, AppointmentAction } from '@/components/AppointmentCard';
+import { createAppointmentAPI, updateAppointmentStatusAPI } from '@/store/appointment.service';
 
 const { width } = Dimensions.get('window');
 
@@ -27,6 +30,8 @@ interface Message {
   pending?: boolean;
   is_read?: boolean; 
   _localKey?: string;
+  message_type?: string;                 // 'text' | 'image' | 'appointment'
+  appointment?: ViewingAppointment;      // 👈 dữ liệu card lịch hẹn xem phòng
   media?: {
     file_url: string;
     file_type: string;
@@ -53,13 +58,26 @@ const dedup = (msgs: Message[]): Message[] => {
 
 // ─── SCREEN ───────────────────────────────────────────────────────────────────
 export default function ChatScreen() {
-  const { id, receiverId, receiverName, receiverAvatar } = useLocalSearchParams<{
+  const { id, receiverId, receiverName, receiverAvatar, roommateReturn } = useLocalSearchParams<{
     id: string;
     receiverId: string;
     receiverName: string;
     receiverAvatar?: string;
+    roommateReturn?: string;
   }>();
   const router = useRouter();
+  const goBack = () => {
+    if (!router.canGoBack() && typeof roommateReturn === 'string') {
+      const saved = new URLSearchParams(roommateReturn);
+      const params = Object.fromEntries(
+        ['q', 'ward_id', 'preferred_gender', 'min_age', 'max_age', 'budget', 'title']
+          .map((key) => [key, saved.get(key) ?? '']),
+      );
+      router.replace({ pathname: '/roommate/list', params });
+      return;
+    }
+    router.back();
+  };
   const { user } = useAuth();
 
   const convId = Number(id);
@@ -84,6 +102,14 @@ export default function ChatScreen() {
   const [loadingGallery, setLoadingGallery] = useState(false);
   const [viewingImageIndex, setViewingImageIndex] = useState<number | null>(null); // 🔥 Index ảnh đang xem phóng to
   const [viewingImages, setViewingImages] = useState<string[]>([]);
+
+  // 💡 STATE ĐẶT LỊCH XEM PHÒNG
+  const [isApptOpen, setIsApptOpen] = useState(false);
+  const [apptDate, setApptDate] = useState<Date>(() => new Date(Date.now() + 60 * 60 * 1000));
+  const [apptNote, setApptNote] = useState('');
+  const [apptError, setApptError] = useState('');
+  const [pickerMode, setPickerMode] = useState<'date' | 'time' | null>(null);
+  const [creatingAppt, setCreatingAppt] = useState(false);
 
   const flatListRef = useRef<FlatList>(null);
   const messagesRef = useRef<Message[]>([]);
@@ -248,14 +274,29 @@ export default function ChatScreen() {
         setMsgs((prev) => prev.map(m => m.sender_id === user?.id ? { ...m, is_read: true } : m));
       };
 
+      //  Cập nhật trạng thái card lịch hẹn realtime (xác nhận / từ chối / hủy)
+      const onAppointmentUpdated = (data: { appointment: ViewingAppointment }) => {
+        if (!mounted || !data?.appointment) return;
+        if (Number(data.appointment.conv_id) !== convId) return;
+        setMsgs((prev) =>
+          prev.map((m) =>
+            m.appointment?.appointment_id === data.appointment.appointment_id
+              ? { ...m, appointment: data.appointment }
+              : m
+          )
+        );
+      };
+
       sock.on('receive_message', onReceiveMessage);
       sock.on('message_sent', onMessageSent);
       sock.on('messages_read_update', onMessagesReadUpdate); 
+      sock.on('appointment_updated', onAppointmentUpdated);
 
       cleanup = () => {
         sock.off('receive_message', onReceiveMessage);
         sock.off('message_sent', onMessageSent);
         sock.off('messages_read_update', onMessagesReadUpdate);
+        sock.off('appointment_updated', onAppointmentUpdated);
         sock.emit('leave_conversation', { convId });
       };
     };
@@ -291,6 +332,48 @@ export default function ChatScreen() {
       message: trimmed,
     });
   }, [text, convId, targetId, user?.id, setMsgs]);
+
+  // ── 📅 ĐẶT LỊCH XEM PHÒNG ──────────────────────────────────────────────────
+  const formatApptDisplay = (d: Date) => {
+    const time = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+    const date = `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
+    return { time, date };
+  };
+
+  const handleCreateAppointment = async () => {
+    if (creatingAppt) return;
+    if (apptDate.getTime() < Date.now() + 5 * 60 * 1000) {
+      setApptError('Vui lòng chọn thời gian cách hiện tại ít nhất 5 phút!');
+      return;
+    }
+    setApptError('');
+    setCreatingAppt(true);
+    try {
+      await createAppointmentAPI({
+        convId,
+        scheduledAt: apptDate.toISOString(),
+        note: apptNote.trim() || undefined,
+      });
+      setIsApptOpen(false);
+      setApptNote('');
+      setApptDate(new Date(Date.now() + 60 * 60 * 1000));
+    } catch (e: any) {
+      setApptError(e?.response?.data?.message || 'Không gửi được lịch hẹn, vui lòng thử lại!');
+    } finally {
+      setCreatingAppt(false);
+    }
+  };
+
+  const handleApptAction = useCallback(
+    async (appointmentId: number, action: AppointmentAction) => {
+      try {
+        await updateAppointmentStatusAPI(appointmentId, action);
+      } catch (e: any) {
+        alert(e?.response?.data?.message || 'Thao tác thất bại, vui lòng thử lại!');
+      }
+    },
+    []
+  );
 
   const handlePickImage = async () => {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -400,6 +483,13 @@ export default function ChatScreen() {
               </View>
             )}
             
+            {item.message_type === 'appointment' && item.appointment ? (
+              <AppointmentCard
+                appointment={item.appointment}
+                myId={user?.id ?? 0}
+                onAction={handleApptAction}
+              />
+            ) : (
             <View style={[
               styles.bubble, 
               isMe ? styles.bubbleMe : styles.bubbleThem,
@@ -442,6 +532,7 @@ export default function ChatScreen() {
                 </Text>
               )}
             </View>
+            )}
           </View>
           
           {isLatestMyMsg && item.is_read && !item.pending && (
@@ -450,14 +541,14 @@ export default function ChatScreen() {
         </View>
       );
     },
-    [messages, user?.id, receiverAvatar, receiverName, galleryImages]
+    [messages, user?.id, receiverAvatar, receiverName, galleryImages, handleApptAction]
   );
 
   return (
     <SafeAreaView style={styles.safe}>
       {/* ─── HEADER BAR ────────────────────────────────────────────────── */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.backBtn} onPress={goBack} accessibilityRole="button" accessibilityLabel="Quay lại">
           <Ionicons name="arrow-back" size={22} color="#111" />
         </TouchableOpacity>
         
@@ -504,9 +595,9 @@ export default function ChatScreen() {
             contentContainerStyle={styles.messageList}
             onEndReached={handleLoadMore}
             onEndReachedThreshold={0.2}
-            ListFooterComponent={loadingMore ? <ActivityIndicator color="#4F46E5" style={{ marginVertical: 12 }} /> : null}
+            ListFooterComponent={loadingMore ? <ActivityIndicator color="#4F46E5" style={{ marginVertical: 12 }} /> : undefined}
             ListEmptyComponent={
-              <View style={[styles.emptyBox, { transform: [{ scaleY: -1 }] }]}>
+              <View style={styles.emptyBox}>
                 <Text style={styles.emptyText}>Hãy bắt đầu cuộc trò chuyện 👋</Text>
               </View>
             }
@@ -526,7 +617,7 @@ export default function ChatScreen() {
               setIsEmojiOpen(!isEmojiOpen);
             }}
           >
-            <Ionicons name={isEmojiOpen ? "keyboard-outline" : "happy-outline"} size={22} color="#4F46E5" />
+            <Ionicons name={isEmojiOpen ? "keypad-outline" : "happy-outline"} size={22} color="#4F46E5" />
           </TouchableOpacity>
 
           <TextInput
@@ -593,6 +684,19 @@ export default function ChatScreen() {
               style={styles.menuItem} 
               onPress={() => {
                 setIsMenuOpen(false);
+                setPickerMode(null);
+                setApptError('');
+                setIsApptOpen(true);
+              }}
+            >
+              <Ionicons name="calendar-outline" size={24} color="#111" />
+              <Text style={styles.menuItemText}>Đặt lịch xem phòng</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.menuItem} 
+              onPress={() => {
+                setIsMenuOpen(false);
                 setIsGalleryOpen(true);
                 fetchGalleryImages(); 
               }}
@@ -602,6 +706,114 @@ export default function ChatScreen() {
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
+      </Modal>
+
+      {/* ─── MODAL ĐẶT LỊCH XEM PHÒNG ──────────────────────────────────────── */}
+      <Modal
+        visible={isApptOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIsApptOpen(false)}
+      >
+        <View style={styles.menuModalOverlay}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
+            activeOpacity={1}
+            accessibilityLabel="Đóng biểu mẫu đặt lịch"
+            onPress={() => setIsApptOpen(false)}
+          />
+          <View style={styles.apptSheet}>
+            <View style={styles.apptHeader}>
+              <Text style={styles.apptTitle}>Đặt lịch xem phòng</Text>
+              <TouchableOpacity onPress={() => setIsApptOpen(false)}>
+                <Ionicons name="close" size={22} color="#111" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={styles.apptFields} keyboardShouldPersistTaps="handled">
+              {/* Chọn ngày */}
+              <Text style={styles.apptLabel}>Ngày xem phòng</Text>
+              <TouchableOpacity
+                style={styles.apptPickerRow}
+                onPress={() => setPickerMode(pickerMode === 'date' ? null : 'date')}
+              >
+                <Ionicons name="calendar-outline" size={18} color="#4F46E5" />
+                <Text style={styles.apptPickerText}>{formatApptDisplay(apptDate).date}</Text>
+                <Ionicons name="chevron-down" size={16} color="#9CA3AF" />
+              </TouchableOpacity>
+
+              {/* Chọn giờ */}
+              <Text style={styles.apptLabel}>Giờ xem phòng</Text>
+              <TouchableOpacity
+                style={styles.apptPickerRow}
+                onPress={() => setPickerMode(pickerMode === 'time' ? null : 'time')}
+              >
+                <Ionicons name="time-outline" size={18} color="#4F46E5" />
+                <Text style={styles.apptPickerText}>{formatApptDisplay(apptDate).time}</Text>
+                <Ionicons name="chevron-down" size={16} color="#9CA3AF" />
+              </TouchableOpacity>
+
+              {pickerMode && (
+                <DateTimePicker
+                  value={apptDate}
+                  mode={pickerMode}
+                  minimumDate={pickerMode === 'date' ? new Date() : undefined}
+                  is24Hour
+                  onChange={(_, selected) => {
+                    setPickerMode(null);
+                    if (!selected) return;
+                    const next = new Date(apptDate);
+                    if (pickerMode === 'date') {
+                      next.setFullYear(selected.getFullYear(), selected.getMonth(), selected.getDate());
+                    } else {
+                      next.setHours(selected.getHours(), selected.getMinutes(), 0, 0);
+                    }
+                    setApptError('');
+                    setApptDate(next);
+                  }}
+                />
+              )}
+
+              {/* Ghi chú */}
+              <Text style={styles.apptLabel}>Ghi chú (tuỳ chọn)</Text>
+              <TextInput
+                style={styles.apptNoteInput}
+                value={apptNote}
+                onChangeText={setApptNote}
+                placeholder="Ví dụ: Tôi muốn xem phòng buổi chiều..."
+                placeholderTextColor="#9CA3AF"
+                multiline
+                maxLength={500}
+              />
+
+              <Text style={styles.apptHint}>
+                Chọn giờ cách hiện tại ít nhất 5 phút và cách lịch đang chờ hoặc đã xác nhận của cả hai bên ít nhất 15 phút.
+              </Text>
+            </ScrollView>
+
+            {!!apptError && (
+              <Text style={styles.apptError} accessibilityRole="alert">
+                {apptError}
+              </Text>
+            )}
+
+            <TouchableOpacity
+              style={[styles.apptSubmitBtn, creatingAppt && { opacity: 0.6 }]}
+              onPress={handleCreateAppointment}
+              disabled={creatingAppt}
+              activeOpacity={0.85}
+            >
+              {creatingAppt ? (
+                <ActivityIndicator color="#fff" size="small" />
+              ) : (
+                <>
+                  <Ionicons name="send" size={16} color="#fff" />
+                  <Text style={styles.apptSubmitText}>Gửi lời mời đặt lịch</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
       </Modal>
 
       {/* ─── MODAL KHO ẢNH ĐÃ GỬI (GRID GALLERY) ───────────────────────────── */}
@@ -724,7 +936,7 @@ const styles = StyleSheet.create({
   bubbleTextMe: { color: '#fff' },
   
   imageLoadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.4)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -784,6 +996,63 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#111',
   },
+
+  /* ─── ĐẶT LỊCH XEM PHÒNG STYLES ─────────────────────────────────── */
+  apptSheet: {
+    maxHeight: '90%',
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: Platform.OS === 'ios' ? 40 : 24,
+  },
+  apptHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  apptTitle: { fontSize: 17, fontWeight: '700', color: '#111' },
+  apptLabel: { fontSize: 13, fontWeight: '600', color: '#6B7280', marginTop: 14, marginBottom: 6 },
+  apptPickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    backgroundColor: '#F9FAFB',
+  },
+  apptPickerText: { flex: 1, fontSize: 15, fontWeight: '600', color: '#111' },
+  apptNoteInput: {
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#111',
+    backgroundColor: '#F9FAFB',
+    minHeight: 70,
+    textAlignVertical: 'top',
+  },
+  apptFields: { flexGrow: 0, flexShrink: 1 },
+  apptError: { color: '#B91C1C', fontSize: 13, marginTop: 10 },
+  apptHint: { fontSize: 12, color: '#9CA3AF', marginTop: 10, lineHeight: 16 },
+  apptSubmitBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#4F46E5',
+    borderRadius: 14,
+    paddingVertical: 14,
+    marginTop: 16,
+  },
+  apptSubmitText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 
   /* ─── KHO ẢNH STYLES ────────────────────────────────────────────── */
   gallerySafe: {

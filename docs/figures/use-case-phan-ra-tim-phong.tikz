@@ -1,0 +1,28 @@
+\definecolor{diagram172336}{HTML}{172336}
+\definecolor{diagram475569}{HTML}{475569}
+\definecolor{diagram64748B}{HTML}{64748B}
+\definecolor{diagramEEF2FF}{HTML}{EEF2FF}
+\definecolor{diagramF8FAFC}{HTML}{F8FAFC}
+\begin{tikzpicture}[x=.75pt,y=-.75pt]
+\path[fill=white,draw=none] (0,0) rectangle (1040,390);
+\path[fill=diagramF8FAFC,draw=diagram64748B] (213,24) rectangle (968,366);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{14.25}{17.1}\selectfont\bfseries] at (590.5,49) {Hệ thống tìm trọ};
+\path[fill=none,draw=diagram475569,line width=1.0499999999999998pt] (123,183) -- (322,109);
+\path[fill=none,draw=diagram475569,line width=1.0499999999999998pt] (123,203) -- (190,299) -- (678,299);
+\path[fill=none,draw=diagram475569,line width=1.0499999999999998pt,dashed,->] (465,201) -- (465,141);
+\node[inner sep=0pt,anchor=base west,text=diagram172336,font=\fontsize{11.25}{13.5}\selectfont] at (478,176) {«extend»};
+\path[fill=none,draw=diagram475569,line width=1.0499999999999998pt] (123,178) -- (180,69) -- (803,69) -- (803,77);
+\path[fill=diagramEEF2FF,draw=diagram64748B] (803,109) ellipse [x radius=104.25pt,y radius=24pt];
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{14.25}{17.1}\selectfont] at (803,105) {Tìm bạn ở ghép};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{14.25}{17.1}\selectfont] at (803,125) {bằng ngôn ngữ tự nhiên};
+\path[fill=diagramEEF2FF,draw=diagram64748B] (465,109) ellipse [x radius=107.25pt,y radius=24pt];
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{14.25}{17.1}\selectfont] at (465,105) {Tìm phòng bằng};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{14.25}{17.1}\selectfont] at (465,125) {ngôn ngữ tự nhiên};
+\path[fill=diagramEEF2FF,draw=diagram64748B] (465,233) ellipse [x radius=105pt,y radius=24pt];
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{14.25}{17.1}\selectfont] at (465,239) {Tìm theo bán kính};
+\path[fill=diagramEEF2FF,draw=diagram64748B] (803,299) ellipse [x radius=93.75pt,y radius=24pt];
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{14.25}{17.1}\selectfont] at (803,305) {Xem chi tiết tin};
+\path[fill=white,draw=diagram475569,line width=1.275pt] (97,155) circle [radius=8.25pt];
+\path[fill=none,draw=diagram475569,line width=1.275pt] (97,166) -- (97,196) (71,178) -- (123,178) (97,196) -- (77,222) (97,196) -- (117,222);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{14.25}{17.1}\selectfont] at (97,246) {Người thuê};
+\end{tikzpicture}

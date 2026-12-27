@@ -4,15 +4,16 @@ import { io, Socket } from 'socket.io-client';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import Cookies from 'js-cookie';
+import { jwtDecode } from 'jwt-decode';
+import { getUserInfoAPI } from '@/store/authStore';
+import { API_BASE_URL } from '@/config/api-base';
 
-const BASE_URL =
-  Platform.OS === 'web'
-    ? 'http://localhost:3000'
-    : 'https://wildcard-euphemism-repeater.ngrok-free.dev';
+const BASE_URL = API_BASE_URL;
 
 // ── SINGLETON ─────────────────────────────────────────────────────────────────
 let socket: Socket | null = null;
 let connectingPromise: Promise<Socket> | null = null;
+let cancelConnection: (() => void) | null = null;
 
 
 const statusCache = new Map<number, 'online' | 'offline'>();
@@ -39,53 +40,77 @@ const getToken = async (): Promise<string | null> => {
   return SecureStore.getItemAsync('accessToken');
 };
 
+const needsRefresh = (token: string | null): boolean => {
+  if (!token) return true;
+  try {
+    return (jwtDecode(token).exp ?? 0) * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+};
+
 export const connectSocket = async (): Promise<Socket> => {
   if (socket?.connected) return socket;
   if (connectingPromise) return connectingPromise;
 
-  connectingPromise = new Promise(async (resolve, reject) => {
-    const token = await getToken();
+  if (socket) {
+    socket.removeAllListeners();
+    socket.disconnect();
+  }
 
-    if (socket) {
-      socket.removeAllListeners();
-      socket.disconnect();
-      socket = null;
-    }
+  const newSocket = io(BASE_URL, {
+    autoConnect: false,
+    auth: (sendAuth) => {
+      void getToken().then((token) => sendAuth({ token }), () => sendAuth({ token: null }));
+    },
+    transports: ['websocket'],
+    reconnection: true,
+    reconnectionAttempts: 10,
+    reconnectionDelay: 1500,
+    timeout: 10000,
+  });
+  socket = newSocket;
+  let retriedAuth = false;
 
-    const newSocket = io(BASE_URL, {
-      auth: { token },
-      transports: ['websocket'],
-      reconnection: true,
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1500,
-      timeout: 10000,
-    });
+  newSocket.on('user_status_changed', handleStatusEvent);
+  newSocket.on('connect', () => {
+    retriedAuth = false;
+    statusCache.forEach((_, userId) => newSocket.emit('check_user_status', { targetUserId: userId }));
+  });
 
-    newSocket.on('user_status_changed', handleStatusEvent);
-
-    newSocket.on('connect', () => {
-      if (statusCache.size > 0) {
-        statusCache.forEach((_, userId) => {
-          newSocket.emit('check_user_status', { targetUserId: userId });
-        });
+  connectingPromise = new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => finish(new Error('Socket connection timed out')), 25000);
+    const finish = (error?: Error) => {
+      clearTimeout(timeout);
+      newSocket.off('connect', onFirstConnect);
+      if (socket === newSocket) {
+        connectingPromise = null;
+        cancelConnection = null;
       }
+      if (error) reject(error);
+      else resolve(newSocket);
+    };
+    const onFirstConnect = () => finish();
+    newSocket.once('connect', onFirstConnect);
+    cancelConnection = () => finish(new Error('Socket connection cancelled'));
+
+    newSocket.on('connect_error', (error: Error) => {
+      const authFailure = ['Xác thực thất bại', 'Không có token'].includes(error.message);
+      if (!authFailure || retriedAuth) return finish(error);
+      retriedAuth = true;
+      void getUserInfoAPI().then(() => {
+        if (socket === newSocket) newSocket.connect();
+      }, () => finish(error));
     });
 
-    const onFirstConnect = () => {
-      console.log('[Socket] Connected:', newSocket.id);
-      socket = newSocket;
-      connectingPromise = null;
-      resolve(newSocket);
-    };
-
-    const onConnectError = (err: Error) => {
-      console.error('[Socket] Connect error:', err.message);
-      connectingPromise = null;
-      reject(err);
-    };
-
-    newSocket.once('connect', onFirstConnect);
-    newSocket.once('connect_error', onConnectError);
+    void (async () => {
+      const token = await getToken();
+      if (needsRefresh(token)) {
+        await getUserInfoAPI();
+      }
+      if (socket !== newSocket) return finish(new Error('Socket connection cancelled'));
+      newSocket.connect();
+    })().catch((error: Error) => finish(error));
   });
 
   return connectingPromise;
@@ -94,6 +119,7 @@ export const connectSocket = async (): Promise<Socket> => {
 export const getSocket = (): Socket | null => socket;
 
 export const disconnectSocket = () => {
+  cancelConnection?.();
   if (socket) {
     socket.removeAllListeners();
     socket.disconnect();

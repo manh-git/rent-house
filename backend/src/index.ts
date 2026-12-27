@@ -15,6 +15,12 @@ import conversationRouters from './conversation/routes/conversation.route.js';
 import contractRouters from './manage_rent/contract.route.js'
 import notificationsRoutes from './notification/notification.routes.js'
 import adminRoutes from './admin/admin.router.js'
+import appointmentRouters from './appointment/appointment.route.js'
+import searchRouters from './search/search.route.js'
+import roommateMatchRouters from './roommate_match/match.route.js'
+import { syncPostEmbeddings } from './search/post-embedding.service.js'
+import { syncRoommateEmbeddings } from './roommate_match/roommate-embedding.service.js'
+import { sendUpcomingReminders } from './appointment/appointment.service.js'
 // Socket
 import { socketAuthMiddleware } from './middlewares/conversation.middleware.js';
 import { registerChatHandlers, flushToDB } from './conversation/conversation.handle.js';
@@ -48,6 +54,35 @@ cron.schedule('0 0 * * *', async () => {
   await checkExpiredCancelContracts();
 });
 
+// Nhắc lịch xem phòng: quét mỗi phút, gửi push trước 30 phút cho các lịch đã xác nhận
+cron.schedule('* * * * *', () => {
+  sendUpcomingReminders(30).catch((err) =>
+    console.error('Lỗi nhắc lịch xem phòng:', err),
+  );
+});
+
+// Embedding ngữ nghĩa: chạy bù mỗi 5 phút.
+// Tin mới/sửa tin đã được nhúng ngay khi lưu; cron nhặt các tin bị lỡ
+// (embedding service tắt lúc đăng tin) và kiểm tra luân phiên tin cũ.
+cron.schedule('*/5 * * * *', () => {
+  syncPostEmbeddings({ missingLimit: 50, verifyLimit: 20 }).catch((err) =>
+    console.error('Lỗi đồng bộ embedding tin đăng:', err),
+  );
+  syncRoommateEmbeddings({ missingLimit: 50, verifyLimit: 20 }).catch((err) =>
+    console.error('Lỗi đồng bộ embedding hồ sơ tìm bạn:', err),
+  );
+});
+
+// Chạy bù một lần sau khi server khởi động (chờ 15s cho DB/Redis sẵn sàng)
+setTimeout(() => {
+  syncPostEmbeddings({ missingLimit: 50, verifyLimit: 10 }).catch((err) =>
+    console.error('Lỗi đồng bộ embedding lúc khởi động:', err),
+  );
+  syncRoommateEmbeddings({ missingLimit: 50, verifyLimit: 10 }).catch((err) =>
+    console.error('Lỗi đồng bộ embedding hồ sơ lúc khởi động:', err),
+  );
+}, 15_000);
+
 checkExpiredCancelContracts().catch((err) =>
   console.error('Lỗi check expired contracts khi start:', err),
 );
@@ -59,6 +94,9 @@ app.use('/chat', conversationRouters);
 app.use('/contract',contractRouters);
 app.use('/notification', notificationsRoutes)
 app.use('/admin', adminRoutes)
+app.use('/appointment', appointmentRouters)
+app.use('/search', searchRouters)
+app.use('/roommate-match', roommateMatchRouters)
 
 io.use(socketAuthMiddleware);
 

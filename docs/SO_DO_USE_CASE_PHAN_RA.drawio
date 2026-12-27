@@ -1,0 +1,157 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="tim-phong" name="Tìm kiếm ngữ nghĩa">
+    <mxGraphModel page="1" pageWidth="1040" pageHeight="390">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" value="Hệ thống tìm trọ" style="rounded=0;fillColor=#f8fafc;verticalAlign=top;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="213" y="24" width="755" height="342" as="geometry" />
+        </mxCell>
+        <mxCell id="tenant" value="Người thuê" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="72" y="143" width="50" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="search" value="Tìm phòng bằng&#10;ngôn ngữ tự nhiên" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="322.0" y="77" width="286" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="radius" value="Tìm theo bán kính" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="325.0" y="201" width="280" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="details" value="Xem chi tiết tin" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="678.0" y="267" width="250" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="link0" value="" style="endArrow=none;" edge="1" parent="1" source="tenant" target="search">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link1" value="" style="endArrow=none;" edge="1" parent="1" source="tenant" target="details">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="190" y="299" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link2" value="«extend»" style="dashed=1;endArrow=open;endFill=0;" edge="1" parent="1" source="radius" target="search">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="roommate-match" value="Tìm bạn ở ghép&#10;bằng ngôn ngữ tự nhiên" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="664" y="77" width="278" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="roommate-association" style="endArrow=none;exitX=1;exitY=0.43;entryX=0.5;entryY=0;" edge="1" parent="1" source="tenant" target="roommate-match">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="69" />
+              <mxPoint x="803" y="69" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="kiem-duyet-anh" name="Đăng tin kèm ảnh">
+    <mxGraphModel page="1" pageWidth="1040" pageHeight="460">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" value="Hệ thống tìm trọ" style="rounded=0;fillColor=#f8fafc;verticalAlign=top;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="213" y="24" width="755" height="412" as="geometry" />
+        </mxCell>
+        <mxCell id="owner" value="Chủ trọ" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="71" y="76" width="50" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="post" value="Đăng tin kèm ảnh" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="319.0" y="62" width="260" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="moderate" value="Kiểm duyệt ảnh" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="319.0" y="191" width="260" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="reject" value="Báo lý do ảnh bị loại" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="665.0" y="123" width="260" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="ai" value="Gắn nhãn ảnh AI" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="665.0" y="290" width="260" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="link0" value="" style="endArrow=none;" edge="1" parent="1" source="owner" target="post">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link1" value="«include»" style="dashed=1;endArrow=open;endFill=0;" edge="1" parent="1" source="post" target="moderate">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link2" value="«extend»" style="dashed=1;endArrow=open;endFill=0;" edge="1" parent="1" source="reject" target="moderate">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="620" y="155" />
+              <mxPoint x="620" y="208" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="link3" value="«extend»" style="dashed=1;endArrow=open;endFill=0;" edge="1" parent="1" source="ai" target="moderate">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="620" y="322" />
+              <mxPoint x="620" y="238" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="lich-hen" name="Đặt và nhắc lịch xem phòng">
+    <mxGraphModel page="1" pageWidth="1040" pageHeight="585">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="boundary" value="Hệ thống tìm trọ" style="rounded=0;fillColor=#f8fafc;verticalAlign=top;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="213" y="24" width="611" height="537" as="geometry" />
+        </mxCell>
+        <mxCell id="requester" value="Người đề xuất" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="74" y="225" width="50" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="host" value="Người nhận lời mời" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;" vertex="1" parent="1">
+          <mxGeometry x="918" y="225" width="50" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="invite" value="Gửi lời mời đặt lịch" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="378.0" y="61" width="282" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="confirm" value="Xác nhận lịch" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="378.0" y="143" width="282" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="decline" value="Từ chối lịch" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="378.0" y="225" width="282" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="cancel" value="Hủy lịch" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="378.0" y="307" width="282" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="complete" value="Đánh dấu hoàn thành" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="378.0" y="389" width="282" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="remind" value="Nhận lời nhắc lịch" style="ellipse;whiteSpace=wrap;fillColor=#eef2ff;" vertex="1" parent="1">
+          <mxGeometry x="378.0" y="471" width="282" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="link0" value="" style="endArrow=none;" edge="1" parent="1" source="requester" target="invite">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link1" value="" style="endArrow=none;" edge="1" parent="1" source="requester" target="cancel">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link2" value="" style="endArrow=none;" edge="1" parent="1" source="requester" target="remind">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link3" value="" style="endArrow=none;" edge="1" parent="1" source="host" target="confirm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link4" value="" style="endArrow=none;" edge="1" parent="1" source="host" target="decline">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link5" value="" style="endArrow=none;" edge="1" parent="1" source="host" target="cancel">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link6" value="" style="endArrow=none;" edge="1" parent="1" source="host" target="complete">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="link7" value="" style="endArrow=none;" edge="1" parent="1" source="host" target="remind">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -334,7 +334,7 @@ export const createReport = async (dto: createReportDto, userId: number) => {
         } else if (target_type === 'user') {
             const targetUserExists = await prisma.users.findUnique({ where: { user_id: target_id }, select: {full_name: true} });
             if (!targetUserExists) throw new Error('Người dùng bị báo cáo không tồn tại');
-            subjectName = user?.full_name || 'Người dùng không xác định';
+            subjectName = targetUserExists.full_name || 'Người dùng không xác định';
         }
     }
 

@@ -4,12 +4,14 @@ import {
   StyleSheet, Modal, TextInput, Alert, ScrollView, Platform, SafeAreaView, KeyboardAvoidingView
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter, router } from 'expo-router';
+import { useLocalSearchParams, useRouter, router } from 'expo-router';
 import {
   getListRoommateAPI,
   createRoommateAPI,
   updateRoommateAPI,
   deleteRoommateAPI,
+  matchRoommateProfilesAPI,
+  type RoommateMatchResponse,
 } from '@/store/roommate.service';
 import { Picker } from '@react-native-picker/picker';
 import { getWardAPI } from '@/store/post.service';
@@ -120,7 +122,7 @@ function RoommateCard({
       <View style={styles.cardHeader}>
         <TouchableOpacity onPress={() => router.push(`/profile/${item.sender_id}` as any)}>
           <View style={styles.avatar}>
-            {item?.sender.avatar_url ? (
+            {item.sender?.avatar_url ? (
               <Image source={{ uri: item?.sender.avatar_url }} style={{ width: '100%', height: '100%', borderRadius: 32 }} />
             ) : (
               <View style={[styles.avatar, { backgroundColor: avatarColor.bg }]}>
@@ -161,10 +163,10 @@ function RoommateCard({
       </View>
 
       <View style={styles.cardFooter}>
-        <View style={styles.statusRow}>
+        {item.status && <View style={styles.statusRow}>
           <View style={[styles.statusDot, { backgroundColor: status.color }]} />
           <Text style={[styles.statusText, { color: status.color }]}>{status.label}</Text>
-        </View>
+        </View>}
         {isOwner && (
           <View style={styles.ownerActions}>
             <TouchableOpacity style={styles.btnEdit} onPress={onEdit} activeOpacity={0.7}>
@@ -186,8 +188,45 @@ function RoommateCard({
 
 export default function RoommateIndex() {
   const router = useRouter();
+  const route = useLocalSearchParams<Record<string, string>>();
   const { user } = useAuth();
   const currentUserId = user?.id ?? 0;
+  const [searchText, setSearchText] = useState(typeof route.q === 'string' ? route.q : '');
+  const [match, setMatch] = useState<RoommateMatchResponse | null>(null);
+  const [matchError, setMatchError] = useState<string | null>(null);
+  const [matchLoading, setMatchLoading] = useState(false);
+  const query = searchText.trim();
+  const isSearchMode = query.length >= 2;
+
+  useEffect(() => {
+    if (!isSearchMode) return;
+    let cancelled = false;
+    setMatch(null);
+    setMatchError(null);
+    setMatchLoading(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const result = await matchRoommateProfilesAPI({
+          q: query,
+          limit: 20,
+          exclude_user_id: currentUserId || undefined,
+        });
+        if (!cancelled) setMatch(result);
+      } catch (error: any) {
+        if (!cancelled) {
+          setMatchError(error?.response?.data?.message ?? 'Tìm kiếm thất bại. Vui lòng thử lại.');
+        }
+      } finally {
+        if (!cancelled) setMatchLoading(false);
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [currentUserId, isSearchMode, query]);
 
   const [data, setData]   = useState<any[]>([]);
   const [wards, setWards] = useState<any[]>([]);
@@ -208,9 +247,15 @@ export default function RoommateIndex() {
 
   // Filter
   const [filterVisible, setFilterVisible] = useState(false);
-  const [filterParams, setFilterParams]   = useState({
-    ward_id: '', preferred_gender: '', min_age: '', max_age: '', budget: '', title: '',
-  });
+  const appliedFilters = {
+    ward_id: typeof route.ward_id === 'string' ? route.ward_id : '',
+    preferred_gender: typeof route.preferred_gender === 'string' ? route.preferred_gender : '',
+    min_age: typeof route.min_age === 'string' ? route.min_age : '',
+    max_age: typeof route.max_age === 'string' ? route.max_age : '',
+    budget: typeof route.budget === 'string' ? route.budget : '',
+    title: typeof route.title === 'string' ? route.title : '',
+  };
+  const [filterParams, setFilterParams] = useState(appliedFilters);
 
   // Mobile picker modal — dùng chung cho tất cả các ô picker trên mobile
   const [mobilePickerConfig, setMobilePickerConfig] = useState<{
@@ -229,7 +274,7 @@ export default function RoommateIndex() {
 
   useEffect(() => { fetchData(); fetchWards(); }, []);
 
-  const fetchData = async (params: any = {}) => {
+  const fetchData = async (params = appliedFilters) => {
     setLoading(true);
     try {
       const result = await getListRoommateAPI({ index: 1, count: 20, ...params });
@@ -250,12 +295,17 @@ export default function RoommateIndex() {
 
   // ── Filter ───────────────────────────────────────────────────────────────
 
-  const applyFilter = () => { fetchData(filterParams); setFilterVisible(false); };
+  const applyFilter = () => {
+    router.setParams(filterParams);
+    void fetchData(filterParams);
+    setFilterVisible(false);
+  };
 
   const resetFilter = () => {
     const empty = { ward_id: '', preferred_gender: '', min_age: '', max_age: '', budget: '', title: '' };
     setFilterParams(empty);
-    fetchData({});
+    router.setParams(empty);
+    void fetchData(empty);
     setFilterVisible(false);
   };
 
@@ -321,13 +371,16 @@ export default function RoommateIndex() {
     try {
       const res = await getFindRoom(ownerId);
       const existingConvId = res.data;
+      const returnParams = { ...appliedFilters, q: query };
+      router.setParams(returnParams);
       router.push({
-        pathname: `/message/${existingConvId ?? 'new'}`,
+        pathname: '/message/[id]',
         params: {
-          id: existingConvId ? String(existingConvId) : '',
+          id: existingConvId ? String(existingConvId) : 'new',
           receiverId: String(ownerId),
           receiverName: ownerName,
           receiverAvatar: ownerAvatar ?? '',
+          roommateReturn: new URLSearchParams(returnParams).toString(),
         },
       });
     } catch {
@@ -352,7 +405,7 @@ export default function RoommateIndex() {
 
       {/* Top bar */}
       <View style={styles.topbar}>
-        <TouchableOpacity
+        {!isSearchMode && <TouchableOpacity
           style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
           onPress={() => setFilterVisible(true)}
           activeOpacity={0.7}
@@ -361,7 +414,7 @@ export default function RoommateIndex() {
           <Text style={[styles.filterBtnText, activeFilterCount > 0 && { color: '#534AB7' }]}>
             Lọc{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
           </Text>
-        </TouchableOpacity>
+        </TouchableOpacity>}
 
         <TouchableOpacity style={styles.addBtn} onPress={() => openModal()} activeOpacity={0.7}>
           <Ionicons name="add" size={18} color="#534AB7" />
@@ -369,21 +422,78 @@ export default function RoommateIndex() {
         </TouchableOpacity>
       </View>
 
+      <View style={styles.matchBanner}>
+        <View style={styles.matchBannerIcon}>
+          <Ionicons name="sparkles" size={16} color="#fff" />
+        </View>
+        <TextInput
+          style={{ flex: 1, color: '#111827', fontSize: 14 }}
+          accessibilityLabel="Tìm bạn ở ghép thông minh"
+          placeholder="Tìm bạn ở ghép thông minh"
+          placeholderTextColor="#6B7280"
+          value={searchText}
+          onChangeText={setSearchText}
+          returnKeyType="search"
+        />
+        {searchText.length > 0 && (
+          <TouchableOpacity onPress={() => {
+            setSearchText('');
+            router.setParams({ q: '' });
+          }} accessibilityLabel="Xóa nội dung tìm kiếm" hitSlop={8}>
+            <Ionicons name="close-circle-outline" size={20} color="#7C3AED" />
+          </TouchableOpacity>
+        )}
+      </View>
+
       {/* List */}
-      {loading ? (
+      {(isSearchMode ? matchLoading || (!match && !matchError) : loading) ? (
         <View style={styles.loadingBox}><ActivityIndicator color="#534AB7" size="large" /></View>
       ) : (
         <FlatList
-          data={data}
+          data={isSearchMode ? (match?.data ?? []).map((hit) => ({
+            ...hit,
+            sender: { full_name: hit.full_name, avatar_url: hit.avatar_url },
+            ward: { ward_name: hit.ward_name },
+            preferred_gender: ({ female: 'Nữ', male: 'Nam', other: 'Khác', any: 'Không yêu cầu' } as Record<string, string>)[hit.preferred_gender ?? ''],
+          })) : data}
           keyExtractor={(item) => item.request_id.toString()}
           contentContainerStyle={styles.listContent}
           ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={isSearchMode && match ? (
+            <View style={{ paddingBottom: 10 }}>
+              {match.occupation_filter === 'worker' && (
+                <Text style={styles.matchBannerTitle}>Chỉ hiện hồ sơ người đi làm</Text>
+              )}
+              {match.university && (
+                <Text style={styles.matchBannerTitle}>
+                  {match.meta.school_fallback
+                    ? `Chưa có sinh viên phù hợp đúng trường ${match.university}. Hiển thị sinh viên quanh trường.`
+                    : `Sinh viên thuộc ${match.university}`}
+                </Text>
+              )}
+              {match.geo && (
+                <Text style={styles.matchBannerTitle}>
+                  Trong {match.geo.radius_km} km quanh {match.geo.center_name} (theo tâm phường/xã)
+                </Text>
+              )}
+              {match.meta.location_warning && (
+                <Text style={styles.matchBannerSub}>{match.meta.location_warning}</Text>
+              )}
+              <Text style={styles.matchBannerTitle}>
+                {match.meta.total} hồ sơ · {match.meta.vector_used ? 'Xếp hạng ngữ nghĩa' : 'Xếp hạng từ khóa'}
+              </Text>
+              {match.meta.relaxed.length > 0 && (
+                <Text style={styles.matchBannerSub}>Đã nới điều kiện để tìm thêm hồ sơ phù hợp.</Text>
+              )}
+            </View>
+          ) : undefined}
           ListEmptyComponent={
             <View style={styles.emptyBox}>
               <Ionicons name="people-outline" size={48} color="#B4B2A9" />
-              <Text style={styles.emptyText}>Chưa có bài đăng nào</Text>
-              <Text style={styles.emptySubText}>Hãy là người đầu tiên đăng tìm bạn!</Text>
+              <Text style={styles.emptyText}>{isSearchMode ? matchError ?? 'Không tìm thấy hồ sơ phù hợp' : 'Chưa có bài đăng nào'}</Text>
+              <Text style={styles.emptySubText}>{isSearchMode ? 'Thử thay đổi từ khóa hoặc điều kiện tìm kiếm.' : 'Hãy là người đầu tiên đăng tìm bạn!'}</Text>
             </View>
           }
           renderItem={({ item }) => (
@@ -739,6 +849,26 @@ const styles = StyleSheet.create({
     borderColor: '#CECBF6', backgroundColor: '#EEEDFE',
   },
   addBtnText: { fontSize: 13, color: '#3C3489', fontWeight: '500' },
+
+  // Banner dẫn vào tìm bạn ở ghép bằng ngữ nghĩa
+  matchBanner: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    marginHorizontal: 14, marginBottom: 10, padding: 12,
+    borderRadius: 12, backgroundColor: '#F5F3FF',
+    borderWidth: 1, borderColor: '#DDD6FE',
+  },
+  matchBannerIcon: {
+    width: 30, height: 30, borderRadius: 15, backgroundColor: '#7C3AED',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  matchBannerTitle: { fontSize: 13, fontWeight: '700', color: '#4C1D95' },
+  matchBannerSub: { fontSize: 11, color: '#7C3AED', marginTop: 2, lineHeight: 15 },
+
+  // Picker hiển thị inline trên web (trước đây thiếu style này -> lỗi runtime)
+  inlinePickerContainer: {
+    borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 10,
+    backgroundColor: '#fff', overflow: 'hidden',
+  },
 
   loadingBox: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   listContent: { paddingHorizontal: 14, paddingBottom: 24, paddingTop: 4 },

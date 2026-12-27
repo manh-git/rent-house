@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useRef } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, FlatList,
+  View, Text, TextInput, TouchableOpacity,
   StyleSheet, ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,53 +22,79 @@ export function AddressSearch({ onSelect }: AddressSearchProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<NominatimResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [searched, setSearched] = useState(false);
   const [selected, setSelected] = useState<AddressResult | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const requestIdRef = useRef(0);
 
   const handleChangeText = useCallback((text: string) => {
     setQuery(text);
+    setError('');
+    setSearched(false);
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
-    if (text.length < 3) { setResults([]); return; }
+    // Tăng id để bỏ qua kết quả của các request cũ (tránh ghi đè kết quả mới)
+    requestIdRef.current += 1;
+    const requestId = requestIdRef.current;
+
+    if (text.trim().length < 3) {
+      setResults([]);
+      setLoading(false);
+      return;
+    }
 
     debounceRef.current = setTimeout(async () => {
+      if (requestId !== requestIdRef.current) return;
       try {
         setLoading(true);
         const data = await searchAddress(text);
+        if (requestId !== requestIdRef.current) return;
         setResults(data);
-      } catch {
+        setSearched(true);
+      } catch (err: any) {
+        if (requestId !== requestIdRef.current) return;
         setResults([]);
+        setError(err?.message || 'Không tải được gợi ý địa chỉ.');
       } finally {
-        setLoading(false);
+        if (requestId === requestIdRef.current) setLoading(false);
       }
-    }, 600);
+    }, 700);
   }, []);
 
   const handleSelect = (item: NominatimResult) => {
-    const ward =
-      item.address?.quarter ||
-      item.address?.suburb ||
-      item.address?.city_district || '';
+    const ward = [item.address?.suburb, item.address?.quarter].find((value) => {
+      if (!value) return false;
+      const name = value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      return !/^(to dan pho|thon|xom|khu pho|cum dan cu|ngo|pho)\b/.test(name);
+    }) || '';
 
     const result: AddressResult = {
-      display_name: item.display_name,
+      display_name: item.address_line || item.display_name,
       lat: parseFloat(item.lat),
       lng: parseFloat(item.lon),
-      ward,
+      ward: [ward, item.display_name, query.trim()].join(' | '),
     };
 
     setSelected(result);
-    setQuery(item.display_name);
+    setQuery(result.display_name);
     setResults([]);
+    setError('');
+    setSearched(false);
     onSelect(result);
   };
 
   const handleClear = () => {
     setQuery('');
     setResults([]);
+    setError('');
+    setSearched(false);
     setSelected(null);
   };
+
+  const typed = query.trim();
+  const showShortHint = typed.length > 0 && typed.length < 3;
 
   return (
     <View>
@@ -89,6 +115,26 @@ export function AddressSearch({ onSelect }: AddressSearchProps) {
           </TouchableOpacity>
         )}
       </View>
+
+      {/* Trạng thái gợi ý */}
+      {error ? (
+        <View style={styles.messageBox}>
+          <Ionicons name="warning-outline" size={14} color="#EF4444" />
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : showShortHint ? (
+        <View style={styles.messageBox}>
+          <Ionicons name="information-circle-outline" size={14} color="#6B7280" />
+          <Text style={styles.hintText}>Gõ thêm để tìm (tối thiểu 3 ký tự)...</Text>
+        </View>
+      ) : !loading && searched && results.length === 0 ? (
+        <View style={styles.messageBox}>
+          <Ionicons name="information-circle-outline" size={14} color="#6B7280" />
+          <Text style={styles.hintText}>
+            Không tìm thấy địa chỉ phù hợp. Thử thêm phường/quận, thành phố.
+          </Text>
+        </View>
+      ) : null}
 
       {/* Danh sách gợi ý */}
       {results.length > 0 && (
@@ -131,6 +177,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 10, backgroundColor: '#FAFAFA',
   },
   input: { flex: 1, fontSize: 14, color: '#111', padding: 0 },
+
+  messageBox: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: 6,
+    marginTop: 6, paddingHorizontal: 4,
+  },
+  hintText: { flex: 1, fontSize: 12, color: '#6B7280', lineHeight: 16 },
+  errorText: { flex: 1, fontSize: 12, color: '#EF4444', lineHeight: 16 },
 
   resultList: {
     borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 10,

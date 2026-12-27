@@ -9,6 +9,10 @@ npm-debug.log*
 # Environment variables
 .env
 
+# Firebase Admin service account keys (TUYỆT ĐỐI KHÔNG COMMIT)
+*-firebase-adminsdk-*.json
+firebase-service-account*.json
+
 # Build outputs
 dist/
 build/

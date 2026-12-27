@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="520" viewBox="0 0 680 520" role="img" aria-label="Đặt và xác nhận lịch xem trọ">
+  <title>Đặt và xác nhận lịch xem trọ</title>
+  <rect width="680" height="520" fill="#eef2ff"/>
+  <g font-family="Arial, sans-serif">
+    <rect x="90" y="20" width="500" height="480" rx="20" fill="#ffffff" stroke="#c7d2fe"/>
+    <rect x="106" y="36" width="468" height="64" rx="10" fill="#312e81" stroke="none"/>
+    <text x="125" y="75" font-size="22" fill="#ffffff" font-weight="700">Hội thoại</text>
+    <rect x="120" y="121" width="330" height="48" rx="10" fill="#f8fafc" stroke="#a5b4fc"/>
+    <text x="134" y="150" font-size="15" fill="#111827">Ngày xem phòng</text>
+    <rect x="460" y="121" width="100" height="48" rx="10" fill="#e0e7ff" stroke="none"/>
+    <text x="469" y="150" font-size="12" fill="#3730a3" font-weight="700">Giờ hẹn</text>
+    <rect x="120" y="185" width="440" height="43" rx="10" fill="#eef2ff" stroke="none"/>
+    <text x="134" y="212" font-size="14" fill="#3730a3" font-weight="700">Lời mời xem phòng</text>
+    <rect x="120" y="245" width="440" height="156" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+    <rect x="134" y="261" width="106" height="116" rx="10" fill="#ecfdf5" stroke="none"/>
+    <path d="M157 296h56v47h-56z M157 307h56 M170 288v15 M200 288v15" fill="none" stroke="#047857" stroke-width="3"/>
+    <text x="252" y="288" font-size="18" fill="#111827" font-weight="700">Lịch xem phòng</text>
+    <text x="252" y="316" font-size="13" fill="#475569">Thứ bảy · 09:30 · Chờ xác nhận</text>
+    <rect x="252" y="333" width="154" height="36" rx="10" fill="#4f46e5" stroke="none"/>
+    <text x="265" y="356" font-size="14" fill="#ffffff" font-weight="700">Xác nhận</text>
+    <text x="124" y="456" font-size="14" fill="#475569">Gửi lời mời  ·  Người nhận có thể xác nhận hoặc từ chối</text>
+  </g>
+</svg>

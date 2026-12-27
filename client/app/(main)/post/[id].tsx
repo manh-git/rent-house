@@ -21,7 +21,25 @@ const AMENITY_LIST = [
 ];
 
 export default function PostDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, fromSearch } = useLocalSearchParams<{ id: string; fromSearch?: string }>();
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    const params = new URLSearchParams();
+    if (fromSearch) {
+      try {
+        const saved = JSON.parse(fromSearch);
+        for (const key of ['q', 'minPrice', 'maxPrice', 'minArea', 'maxArea', 'wifi', 'airCon', 'parking']) {
+          if (typeof saved?.[key] === 'string') params.set(key, saved[key]);
+        }
+      } catch {
+        // A detail page can be opened independently of search.
+      }
+    }
+    router.replace(`/?${params.toString()}`);
+  };
   const router = useRouter();
   const { user } = useAuth();
 
@@ -62,9 +80,9 @@ export default function PostDetailScreen() {
 
       // 2. Chuyển hướng sang màn ChatScreen (Khớp chuẩn param cấu trúc router của bạn)
       router.push({
-        pathname: `/message/${existingConvId ? existingConvId : 'new'}`,
+        pathname: '/message/[id]',
         params: {
-          id: existingConvId ? String(existingConvId) : '', 
+          id: existingConvId ? String(existingConvId) : 'new',
           receiverId: String(ownerId),
           receiverName: ownerName,
           receiverAvatar: ownerAvatar,
@@ -163,7 +181,7 @@ const handleDelete = () => {
     <SafeAreaView style={styles.safe}>
       {/* ── Header ───────────────────────────────────────────── */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.headerBtn} onPress={goBack} accessibilityRole="button" accessibilityLabel="Quay lại">
           <Ionicons name="arrow-back" size={22} color="#111" />
         </TouchableOpacity>
 
@@ -232,7 +250,15 @@ const handleDelete = () => {
                   setActiveImage(index);
                 }}
                 renderItem={({ item }) => (
-                  <Image source={{ uri: item.file_url }} style={styles.image} resizeMode="cover" />
+                  <View style={{ width, height: 280 }}>
+                    <Image source={{ uri: item.file_url }} style={styles.image} resizeMode="cover" />
+                    {item.ai_detected && (
+                      <View style={styles.aiImageBadge}>
+                        <Ionicons name="sparkles" size={12} color="#fff" />
+                        <Text style={styles.aiImageBadgeText}>Ảnh do AI tạo</Text>
+                      </View>
+                    )}
+                  </View>
                 )}
               />
               {/* Dots */}
@@ -250,6 +276,16 @@ const handleDelete = () => {
             </View>
           )}
         </View>
+
+        {/* ── Nhãn ảnh AI ──────────────────────────────────── */}
+        {post.has_ai_images && (
+          <View style={styles.aiNotice}>
+            <Ionicons name="sparkles" size={15} color="#7C3AED" />
+            <Text style={styles.aiNoticeText}>
+              Bài đăng có ảnh do AI tạo. Hình ảnh có thể không phản ánh chính xác hiện trạng thực tế.
+            </Text>
+          </View>
+        )}
 
         <View style={styles.content}>
           {/* ── Giá + Tiêu đề ────────────────────────────── */}
@@ -398,6 +434,17 @@ const styles = StyleSheet.create({
   // Images
   imageSection: { backgroundColor: '#fff' },
   image: { width, height: 280 },
+  aiImageBadge: {
+    position: 'absolute', bottom: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4,
+    backgroundColor: 'rgba(124,58,237,0.92)', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5,
+  },
+  aiImageBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  aiNotice: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: 8,
+    backgroundColor: '#F5F3FF', borderLeftWidth: 3, borderLeftColor: '#7C3AED',
+    paddingHorizontal: 14, paddingVertical: 10, marginHorizontal: 12, marginTop: 10, borderRadius: 8,
+  },
+  aiNoticeText: { flex: 1, color: '#4C1D95', fontSize: 12, lineHeight: 17 },
   imagePlaceholder: { height: 280, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F3F4F6' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingVertical: 10 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#D1D5DB' },

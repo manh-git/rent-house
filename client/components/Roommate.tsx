@@ -243,9 +243,9 @@ export const RoommateList = ({ data, loading, currentUserId, onRefresh, wards, i
       const res = await getFindRoom(ownerId);
       const existingConvId = res.data;
       router.push({
-        pathname: `/message/${existingConvId ?? 'new'}`,
+        pathname: '/message/[id]',
         params: {
-          id: existingConvId ? String(existingConvId) : '',
+          id: existingConvId ? String(existingConvId) : 'new',
           receiverId: String(ownerId),
           receiverName: ownerName,
           receiverAvatar: ownerAvatar ?? '',

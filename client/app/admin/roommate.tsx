@@ -5,7 +5,7 @@ import {
   TouchableWithoutFeedback, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { getListRoommateAPI } from '@/store/roommate.service';
 import { RoommateList } from '@/components/Roommate';
 import { useAuth } from '@/store/authStore';

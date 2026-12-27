@@ -21,6 +21,15 @@ const AMENITIES = [
   { key: 'has_balcony',  label: '🌿 Ban công' },
 ];
 
+/** Alert.alert không hoạt động trên web (react-native-web) → dùng window.alert trên web. */
+const showAlert = (title: string, message: string) => {
+  if (Platform.OS === 'web') {
+    window.alert(`${title}\n\n${message}`);
+  } else {
+    Alert.alert(title, message);
+  }
+};
+
 export default function CreatePostScreen() {
   const router = useRouter();
 
@@ -42,7 +51,7 @@ export default function CreatePostScreen() {
 
   const handlePickImages = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) { Alert.alert('Lỗi', 'Cần quyền truy cập thư viện ảnh!'); return; }
+    if (!permission.granted) { showAlert('Lỗi', 'Cần quyền truy cập thư viện ảnh!'); return; }
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -54,9 +63,11 @@ export default function CreatePostScreen() {
       try {
         setUploading(true);
         const urls = await Promise.all(result.assets.map(a => uploadImageToCloudinary(a.uri)));
-        setImages(prev => [...prev, ...urls].slice(0, 8));
+        const room = Math.max(0, 8 - images.length);
+        const accepted = urls.slice(0, room);
+        setImages(prev => [...prev, ...accepted].slice(0, 8));
       } catch {
-        Alert.alert('Lỗi', 'Upload ảnh thất bại!');
+        showAlert('Lỗi', 'Upload ảnh thất bại!');
       } finally {
         setUploading(false);
       }
@@ -72,11 +83,11 @@ export default function CreatePostScreen() {
   };
 
   const handleSubmit = async () => {
-    if (!title.trim()) { Alert.alert('Lỗi', 'Vui lòng nhập tiêu đề!'); return; }
-    if (!price) { Alert.alert('Lỗi', 'Vui lòng nhập giá thuê!'); return; }
-    if (!addressDetail) { Alert.alert('Lỗi', 'Vui lòng nhập địa chỉ!'); return; }
-    if (!coords) { Alert.alert('Lỗi', 'Vui lòng chọn địa chỉ từ gợi ý để lấy toạ độ!'); return; }
-    if (images.length === 0) { Alert.alert('Lỗi', 'Vui lòng thêm ít nhất 1 ảnh!'); return; }
+    if (!title.trim()) { showAlert('Lỗi', 'Vui lòng nhập tiêu đề!'); return; }
+    if (!price) { showAlert('Lỗi', 'Vui lòng nhập giá thuê!'); return; }
+    if (!addressDetail) { showAlert('Lỗi', 'Vui lòng nhập địa chỉ!'); return; }
+    if (!coords) { showAlert('Lỗi', 'Vui lòng chọn địa chỉ từ gợi ý để lấy toạ độ!'); return; }
+    if (images.length === 0) { showAlert('Lỗi', 'Vui lòng thêm ít nhất 1 ảnh!'); return; }
 
     try {
       setSubmitting(true);
@@ -102,10 +113,17 @@ export default function CreatePostScreen() {
       images.forEach((url) => { formData.append('image_urls', url); });
 
       const res = await createPostAPI(formData);
-      const newPostId = res.data?.data?.post?.post_id || res.data?.post?.post_id;
+      const newPostId = res?.data?.post?.post_id ?? res?.data?.data?.post?.post_id;
+
+      // Thông điệp thật từ server (vd: "Tạo phòng thành công, nhưng đã xóa 1 ảnh AI")
+      const successMessage =
+        res?.message && res.message !== 'Tạo phòng thành công'
+          ? res.message
+          : 'Đăng bài thành công!';
 
       if (!newPostId) {
-        const errorMsg = 'Đăng bài không thành công!';
+        // Ưu tiên thông báo thật từ server thay vì câu chung chung
+        const errorMsg = res?.message || 'Đăng bài không thành công!';
         if (Platform.OS === 'web') {
           window.alert(`Lỗi: ${errorMsg}`);
           router.replace('/');
@@ -116,15 +134,49 @@ export default function CreatePostScreen() {
       }
 
       if (Platform.OS === 'web') {
-        window.alert('Đăng bài thành công!');
+        window.alert(successMessage);
         router.replace(`/post/${newPostId}`);
       } else {
-        Alert.alert('Thành công', 'Đăng bài viết mới thành công!', [
+        Alert.alert('Thành công', successMessage, [
           { text: 'Xem bài viết', onPress: () => router.replace(`/post/${newPostId}`) },
         ]);
       }
     } catch (err: any) {
-      Alert.alert('Lỗi', err?.response?.data?.message || err?.message || 'Đăng bài thất bại!');
+      const payload = err?.response?.data;
+
+      // Bài bị HỦY vì ảnh do AI tạo -> mở trang Thông báo hiển thị thông báo vừa tạo
+      if (payload?.data?.ai_rejected) {
+        const notifId = payload.data.notif_id;
+        const hasAiImages = Array.isArray(payload.data.ai_images) && payload.data.ai_images.length > 0;
+
+        // Không có ảnh AI (chỉ ảnh mờ/SĐT/QR/trùng lặp) -> báo lỗi và ở lại trang để chọn lại ảnh
+        if (!hasAiImages) {
+          showAlert('Bài đăng bị hủy', payload.message || 'Không có ảnh hợp lệ nào.');
+          return;
+        }
+
+        const goToNotification = () => {
+          if (notifId) {
+            router.replace({ pathname: '/notification', params: { notifId: String(notifId) } } as any);
+          } else {
+            router.replace('/notification' as any);
+          }
+        };
+
+        if (Platform.OS === 'web') {
+          window.alert(payload.message || 'Bài đăng đã bị hủy vì chứa ảnh do AI tạo.');
+          goToNotification();
+        } else {
+          Alert.alert(
+            'Bài đăng bị hủy',
+            payload.message || 'Bài đăng đã bị hủy vì chứa ảnh do AI tạo.',
+            [{ text: 'Xem thông báo', onPress: goToNotification }],
+          );
+        }
+        return;
+      }
+
+      showAlert('Lỗi', payload?.message || err?.message || 'Đăng bài thất bại!');
     } finally {
       setSubmitting(false);
     }
@@ -180,6 +232,25 @@ export default function CreatePostScreen() {
               )}
             </View>
           </ScrollView>
+          <View style={styles.rulesBox}>
+            <Text style={styles.rulesTitle}>Luật ảnh bài đăng</Text>
+            <Text style={styles.rulesLine}>
+              1. Ảnh do AI tạo được hệ thống <Text style={styles.rulesStrong}>tự động phát hiện và gán nhãn
+              “Ảnh do AI tạo”</Text> — ảnh vẫn được đăng bình thường, bạn không cần khai báo.
+            </Text>
+            <Text style={styles.rulesLine}>
+              2. <Text style={styles.rulesStrong}>Nếu toàn bộ ảnh đều do AI tạo</Text>, bài đăng sẽ bị
+              <Text style={styles.rulesStrong}> hủy</Text> và bạn sẽ nhận được thông báo lỗi.
+              Bài đăng phải có ít nhất 1 ảnh chụp thật của phòng.
+            </Text>
+            <Text style={styles.rulesLine}>
+              3. Ảnh <Text style={styles.rulesStrong}>mờ/nhòe, chụp màn hình, có số điện thoại, có QR code
+              hoặc trùng lặp</Text> sẽ bị tự động xóa khỏi bài.
+            </Text>
+            <Text style={styles.rulesLine}>
+              4. Nếu sau khi xóa <Text style={styles.rulesStrong}>không còn ảnh nào</Text> thì bài đăng cũng bị hủy.
+            </Text>
+          </View>
         </View>
 
         {/* ── Thông tin cơ bản ── */}
@@ -278,6 +349,13 @@ const styles = StyleSheet.create({
   removeImg: { position: 'absolute', top: 4, right: 4 },
   mainBadge: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: 'rgba(79,70,229,0.8)', paddingVertical: 3, alignItems: 'center' },
   mainBadgeText: { color: '#fff', fontSize: 10, fontWeight: '600' },
+  rulesBox: {
+    marginTop: 12, padding: 12, borderRadius: 10,
+    backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A', gap: 6,
+  },
+  rulesTitle: { fontSize: 12, fontWeight: '800', color: '#92400E', marginBottom: 2 },
+  rulesLine: { fontSize: 11, color: '#78350F', lineHeight: 17 },
+  rulesStrong: { fontWeight: '700' },
   addImageBtn: { width: 90, height: 90, borderRadius: 10, borderWidth: 1.5, borderColor: '#4F46E5', borderStyle: 'dashed', justifyContent: 'center', alignItems: 'center', backgroundColor: '#EEF2FF' },
   addImageText: { fontSize: 11, color: '#4F46E5', marginTop: 2 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

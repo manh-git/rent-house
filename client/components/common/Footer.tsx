@@ -80,6 +80,7 @@ export function AppFooter({ notificationCount = 0, messageCount = 0 }: FooterPro
     if (!userId) return;
     
     let isMounted = true;
+    const onNewNotification = () => setLiveNotifCount(prev => prev + 1);
 
     const initFooterSocket = async () => {
       try {
@@ -114,11 +115,7 @@ export function AppFooter({ notificationCount = 0, messageCount = 0 }: FooterPro
             }, 600);
           }
         });
-        if (sock) {
-      sock.on('new_notification', (notif: any) => {
-        setLiveNotifCount(prev => prev + 1);
-      });
-    }
+        sock.on('new_notification', onNewNotification);
 
       } catch (error) {
         console.error("[Footer Socket Error]:", error);
@@ -131,6 +128,7 @@ export function AppFooter({ notificationCount = 0, messageCount = 0 }: FooterPro
       isMounted = false;
       if (socketRef.current) {
         socketRef.current.off('receive_notification');
+        socketRef.current.off('new_notification', onNewNotification);
       }
     };
   }, [user?.id]); // Chỉ chạy lại chu kỳ socket khi User ID thực sự thay đổi

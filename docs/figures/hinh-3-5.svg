@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="400" viewBox="0 0 760 400" role="img" aria-labelledby="title">
+  <title id="title">Khung giao diện chung của màn hình tra cứu</title>
+  <rect x="12" y="12" width="736" height="376" rx="12" fill="#ffffff" stroke="#94a3b8"/>
+  <g font-family="Arial, sans-serif" fill="#0f172a">
+    <text x="36" y="47" font-size="20" font-weight="bold">Khung giao diện chung của màn hình tra cứu</text>
+    <rect x="36" y="61" width="688" height="42" rx="7" fill="#dbeafe" stroke="#94a3b8"/>
+    <text x="52" y="87" font-size="15">Header ứng dụng</text>
+    <rect x="36" y="115" width="688" height="42" rx="7" fill="#f8fafc" stroke="#94a3b8"/>
+    <text x="52" y="141" font-size="15">Thao tác màn hình · lọc / đăng hồ sơ khi áp dụng</text>
+    <rect x="36" y="169" width="688" height="42" rx="7" fill="#eef2ff" stroke="#94a3b8"/>
+    <text x="52" y="195" font-size="15">Ô tìm kiếm bằng câu tự nhiên · nút xóa nội dung</text>
+    <rect x="36" y="223" width="688" height="42" rx="7" fill="#f8fafc" stroke="#94a3b8"/>
+    <text x="52" y="249" font-size="15">Tóm tắt điều kiện · số kết quả · bán kính nếu có</text>
+    <rect x="36" y="277" width="688" height="42" rx="7" fill="#f8fafc" stroke="#94a3b8"/>
+    <text x="52" y="303" font-size="15">Danh sách thẻ kết quả hoặc trạng thái tải / rỗng / lỗi</text>
+    <rect x="36" y="331" width="688" height="42" rx="7" fill="#f8fafc" stroke="#94a3b8"/>
+    <text x="52" y="357" font-size="15">Footer điều hướng chung</text>
+  </g>
+</svg>

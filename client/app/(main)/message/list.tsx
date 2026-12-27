@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { useAuth } from '@/store/authStore';
 import { getListConvAPI } from '@/store/chat.service';
 import { connectSocket, subscribeStatus, getCachedStatus } from '@/utils/socket';
@@ -219,8 +219,9 @@ export default function MessageListScreen() {
                 currentUserId={currentUserId}
                 onPress={() =>
                   router.push({
-                    pathname: `/message/${item.conv_id}`,
+                    pathname: '/message/[id]',
                     params: {
+                      id: String(item.conv_id),
                       receiverId: otherUser.user_id.toString(),
                       receiverName: otherUser.full_name,
                       receiverAvatar: otherUser.avatar_url ?? '',

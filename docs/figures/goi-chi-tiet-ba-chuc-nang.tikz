@@ -1,0 +1,92 @@
+\definecolor{diagram172336}{HTML}{172336}
+\definecolor{diagram475569}{HTML}{475569}
+\definecolor{diagram64748B}{HTML}{64748B}
+\definecolor{diagramEFF6FF}{HTML}{EFF6FF}
+\definecolor{diagramFFF}{HTML}{FFFFFF}
+\begin{tikzpicture}[x=.75pt,y=-.75pt]
+\path[fill=white,draw=none] (0,0) rectangle (1040,1030);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (520,24) {(a) Tìm kiếm ngữ nghĩa};
+\path[fill=diagramEFF6FF,draw=diagram64748B] (40,56) -- (40,43) -- (104,43) -- (104,56) -- (1000,56) -- (1000,247) -- (40,247) -- cycle;
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (520.0,79) {backend/src/search};
+\path[fill=diagramFFF,draw=diagram64748B] (72,95) rectangle (298,145);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (185.0,114) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (185.0,134) {search.route};
+\path[fill=diagramFFF,draw=diagram64748B] (394,95) rectangle (638,145);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (516.0,114) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (516.0,134) {search.controller};
+\path[fill=diagramFFF,draw=diagram64748B] (719,95) rectangle (965,145);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (842.0,114) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (842.0,134) {hybrid-search.service};
+\path[fill=diagramFFF,draw=diagram64748B] (394,178) rectangle (638,228);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (516.0,197) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (516.0,217) {filters.service};
+\path[fill=diagramFFF,draw=diagram64748B] (719,178) rectangle (965,228);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (842.0,197) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (842.0,217) {embedding.client};
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (298,120) -- (394,120);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (638,120) -- (719,120);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (516,145) -- (516,178);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (842,145) -- (842,178);
+\path[fill=diagramEFF6FF,draw=diagram64748B] (40,275) -- (40,262) -- (104,262) -- (104,275) -- (1000,275) -- (1000,434) -- (40,434) -- cycle;
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (520,298) {backend/src/roommate\_match};
+\path[fill=diagramFFF,draw=diagram64748B] (72,315) rectangle (298,365);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (185.0,334) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (185.0,354) {match.route};
+\path[fill=diagramFFF,draw=diagram64748B] (394,315) rectangle (638,365);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (516.0,334) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (516.0,354) {match.controller};
+\path[fill=diagramFFF,draw=diagram64748B] (719,315) rectangle (965,365);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (842.0,334) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (842.0,354) {match.service};
+\path[fill=diagramFFF,draw=diagram64748B] (394,376) rectangle (638,426);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (516.0,395) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (516.0,415) {extract.service};
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (298,340) -- (394,340);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (638,340) -- (719,340);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (516,365) -- (516,376);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (842,315) -- (842,228);
+\begin{scope}[shift={(0,180)}]
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (520,283) {(b) Đăng tin và kiểm duyệt ảnh};
+\path[fill=diagramEFF6FF,draw=diagram64748B] (40,315) -- (40,302) -- (104,302) -- (104,315) -- (1000,315) -- (1000,495) -- (40,495) -- cycle;
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (520.0,338) {backend/src/post\_rooms};
+\path[fill=diagramFFF,draw=diagram64748B] (72,354) rectangle (298,404);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (185.0,373) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (185.0,393) {post\_room.routes};
+\path[fill=diagramFFF,draw=diagram64748B] (394,354) rectangle (638,404);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (516.0,373) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (516.0,393) {rooms.controllers};
+\path[fill=diagramFFF,draw=diagram64748B] (719,354) rectangle (965,404);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (842.0,373) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (842.0,393) {room.services};
+\path[fill=diagramFFF,draw=diagram64748B] (700,432) rectangle (984,482);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (842.0,451) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (842.0,471) {image-moderation.service};
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (298,379) -- (394,379);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (638,379) -- (719,379);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (842,404) -- (842,432);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (516,404) -- (516,457) -- (700,457);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (520,531) {(c) Đặt lịch và nhắc lịch xem phòng};
+\path[fill=diagramEFF6FF,draw=diagram64748B] (40,563) -- (40,550) -- (104,550) -- (104,563) -- (1000,563) -- (1000,690) -- (40,690) -- cycle;
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (520.0,586) {backend/src/appointment};
+\path[fill=diagramFFF,draw=diagram64748B] (72,601) rectangle (298,651);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (185.0,620) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (185.0,640) {appointment.route};
+\path[fill=diagramFFF,draw=diagram64748B] (394,601) rectangle (638,651);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (516.0,620) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (516.0,640) {appointment.controller};
+\path[fill=diagramFFF,draw=diagram64748B] (719,601) rectangle (965,651);
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont] at (842.0,620) {«module»};
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (842.0,640) {appointment.service};
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (298,626) -- (394,626);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (638,626) -- (719,626);
+\path[fill=diagramEFF6FF,draw=diagram64748B] (40,773) -- (40,760) -- (104,760) -- (104,773) -- (284,773) -- (284,826) -- (40,826) -- cycle;
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (162.0,796) {\char64{}prisma/client};
+\path[fill=diagramEFF6FF,draw=diagram64748B] (356,773) -- (356,760) -- (420,760) -- (420,773) -- (646,773) -- (646,826) -- (356,826) -- cycle;
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (501.0,796) {backend/src/conversation};
+\path[fill=diagramEFF6FF,draw=diagram64748B] (719,773) -- (719,760) -- (783,760) -- (783,773) -- (1000,773) -- (1000,826) -- (719,826) -- cycle;
+\node[inner sep=0pt,anchor=base,text=diagram172336,font=\fontsize{12.75}{15.3}\selectfont\bfseries] at (859.5,796) {backend/src/notification};
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (777,651) -- (777,709) -- (162,709) -- (162,773);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (842,651) -- (842,732) -- (501,732) -- (501,773);
+\path[fill=none,draw=diagram475569,line width=1.2000000000000002pt,dashed,->] (907,651) -- (907,750) -- (860,750) -- (860,773);
+\end{scope}
+\end{tikzpicture}

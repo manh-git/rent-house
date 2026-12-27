@@ -8,7 +8,7 @@ import { RoommateList } from '@/components/Roommate';
 import { getWardAPI } from '@/store/post.service';
 import { deleteRoommateAPI } from '@/store/roommate.service';
 export default function MyPostsScreen() {
-  const [posts,  setPosts] = useState([]);
+  const [posts, setPosts] = useState<React.ComponentProps<typeof PostCard>['post'][]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const router = useRouter();
@@ -30,7 +30,7 @@ export default function MyPostsScreen() {
       setLoading(true);
       let res;
         res = await getUserPostsListAPI(Number(targetUserId));
-        setPosts(res.data);
+        setPosts(Array.isArray(res.data) ? res.data : []);
       
        
         res = await getUserRoommateListAPI(Number(targetUserId));
@@ -53,10 +53,14 @@ export default function MyPostsScreen() {
   }, [targetUserId]);
 
  
-  const isOwnerRole = posts.length > 0 && posts[0]?.room?.owner?.role_id === 2;
+  const showRoomPosts = posts.length > 0 || (isOwn && user.user?.role === 2);
+
+  if (loading && !refreshing) {
+    return <ActivityIndicator color="#4F46E5" style={styles.container} />;
+  }
 
   
-  if (isOwnerRole) {
+  if (showRoomPosts) {
     return (
       <View style={styles.container}>
         <FlatList
@@ -64,7 +68,7 @@ export default function MyPostsScreen() {
           paddingTop: 16,
   }}
           data={posts}
-          keyExtractor={(item) => item?.post_id ? item.post_id.toString() : Math.random().toString()}
+          keyExtractor={(item) => String(item.post_id)}
           renderItem={({ item }) => (
             <PostCard post={item} onPress={() => router.push(`/post/${item.post_id}` as any)} />
           )}

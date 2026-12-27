@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { useAuth, API } from '@/store/authStore';
 import { PostCard } from '@/components/PostCars';
 import { RoommateList } from '@/components/Roommate';
@@ -196,4 +196,5 @@ const styles = StyleSheet.create({
   contractTitle: { fontSize: 13, fontWeight: '500' },
   contractSub: { fontSize: 11, color: '#888780' },
   contractPrice: { fontSize: 13, fontWeight: '500', color: '#3C3489' },
+  emptyText: { textAlign: 'center', color: '#6B7280' },
 });

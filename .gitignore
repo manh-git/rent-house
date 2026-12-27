@@ -1,0 +1,37 @@
+# ── ML models (tải bằng: python tools/download_embedding_model.py) ──
+models/
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ── Generated artifacts ──
+.latex-preview/
+logs/
+data/image_hashes.json
+data/*_qr_marked.png
+data/_state_dump.txt
+data/_qr_standalone.png
+backend/_*.sql
+backend/_*_out.txt
+
+# ── Local DB backups (giữ thư mục, bỏ file dump nặng) ──
+backend/backups/*.sql
+
+# Báo cáo LaTeX/PDF và file xuất bản cục bộ
+*.aux
+*.log
+*.lof
+*.lot
+*.out
+*.toc
+*.pdf
+*.docx
+baocao.tex
+baocao.html
+test.tex
+android-fcm-test.zip
+SOICT_DATN_Application_VIE_Template.pdf

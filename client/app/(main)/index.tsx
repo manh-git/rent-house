@@ -7,7 +7,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { router, useRouter } from 'expo-router';
 import { getPostsAPI, PostFilter } from '@/store/post.service';
-import { useFocusEffect } from '@react-navigation/native';
+import { searchRoomsAPI, type SearchHit, type SearchResponse } from '@/store/search.service';
+import SearchResultCard from '@/components/SearchResultCard';
+import SearchSummary from '@/components/SearchSummary';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '@/store/authStore';
 
 // ── Types ────────────────────────────────────────────────────────
@@ -39,6 +42,7 @@ interface Post {
   }
   };
   media: { file_url: string }[];
+  has_ai_images?: boolean;
   created_at: string;
   
 }
@@ -209,6 +213,12 @@ const owner = post.room?.owner || post.room.owner;
             <Ionicons name="image-outline" size={32} color="#D1D5DB" />
           </View>
         )}
+        {post.has_ai_images && (
+          <View style={styles.cardAiBadge}>
+            <Ionicons name="sparkles" size={10} color="#fff" />
+            <Text style={styles.cardAiBadgeText}>AI</Text>
+          </View>
+        )}
         
       </View>
 
@@ -257,105 +267,265 @@ const owner = post.room?.owner || post.room.owner;
 // ── Home Screen ──────────────────────────────────────────────────
 export default function HomeScreen() {
   const router = useRouter();
-  const user = useAuth()
+  const user = useAuth();
+
+  // Danh sách duyệt thường
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [filterVisible, setFilterVisible] = useState(false);
-  const [activeFilter, setActiveFilter] = useState<PostFilter>({});
-  const [searchText, setSearchText] = useState('');
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
-  const isLoadingRef = useRef(false);
-const fetchPosts = useCallback(async (filter: PostFilter = {}, pageNum = 1, reset = false) => {
-  if (isLoadingRef.current) return;
-  try {
-    isLoadingRef.current = true;
-    if (pageNum === 1) setLoading(true); 
 
-    const limitCount = 10;
-    const startIndex = (pageNum - 1) * limitCount;
+  // Tìm kiếm ngữ nghĩa + bán kính (GET /search)
+  const [searchResults, setSearchResults] = useState<SearchHit[]>([]);
+  const [searchResult, setSearchResult] = useState<SearchResponse | null>(null);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchPending, setSearchPending] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [searchPage, setSearchPage] = useState(1);
+  const [searchHasMore, setSearchHasMore] = useState(false);
+
+  const [filterVisible, setFilterVisible] = useState(false);
+  const { q, minPrice, maxPrice, minArea, maxArea, wifi, airCon, parking } =
+    useLocalSearchParams<Record<string, string>>();
+  const readNumber = (value?: string) =>
+    value && typeof value === 'string' && Number.isFinite(Number(value)) ? Number(value) : undefined;
+  const [activeFilter, setActiveFilter] = useState<PostFilter>(() => ({
+    minPrice: readNumber(minPrice),
+    maxPrice: readNumber(maxPrice),
+    minArea: readNumber(minArea),
+    maxArea: readNumber(maxArea),
+    hasWifi: wifi === '1' || undefined,
+    hasAirCon: airCon === '1' || undefined,
+    hasParking: parking === '1' || undefined,
+  }));
+  const [searchText, setSearchText] = useState(typeof q === 'string' ? q : '');
+
+  const openSearchResult = (id: number) => {
+    const returnParams = {
+      q: searchText,
+      minPrice: activeFilter.minPrice == null ? '' : String(activeFilter.minPrice),
+      maxPrice: activeFilter.maxPrice == null ? '' : String(activeFilter.maxPrice),
+      minArea: activeFilter.minArea == null ? '' : String(activeFilter.minArea),
+      maxArea: activeFilter.maxArea == null ? '' : String(activeFilter.maxArea),
+      wifi: activeFilter.hasWifi ? '1' : '',
+      airCon: activeFilter.hasAirCon ? '1' : '',
+      parking: activeFilter.hasParking ? '1' : '',
+    };
+    router.setParams(returnParams);
+    router.push({ pathname: '/post/[id]', params: { id: String(id), fromSearch: JSON.stringify(returnParams) } });
+  };
+
+  const browseLoadingRef = useRef(false);
+  const searchLoadingRef = useRef(false);
+  const searchRequestIdRef = useRef(0);
+  const lastSearchQueryRef = useRef('');
+
+  const trimmedSearch = searchText.trim();
+  const isSearchMode = trimmedSearch.length >= 2;
+  const LIST_PAGE_SIZE = 10;
+  const SEARCH_PAGE_SIZE = 10;
+
+const fetchPosts = useCallback(async (filter: PostFilter = {}, pageNum = 1, reset = false) => {
+  if (browseLoadingRef.current) return;
+  try {
+    browseLoadingRef.current = true;
+    if (pageNum === 1) setLoading(true);
 
     const apiParams = {
       ...filter,
-      search: searchText || undefined, // Truyền text tìm kiếm nếu có
-      index: startIndex,
-      count: limitCount
+      index: (pageNum - 1) * LIST_PAGE_SIZE,
+      count: LIST_PAGE_SIZE,
     };
 
     const res = await getPostsAPI(apiParams);
-    const newPosts = res.data ?? [];
-    
-    setPosts(prev => reset ? newPosts : [...prev, ...newPosts]);
-    setHasMore(newPosts.length === limitCount);
+    const newPosts: Post[] = res.data ?? [];
+
+    setPosts(prev => (reset ? newPosts : [...prev, ...newPosts]));
+    setHasMore(newPosts.length === LIST_PAGE_SIZE);
     setPage(pageNum);
   } catch (e) {
     console.error(e);
   } finally {
     setLoading(false);
-    isLoadingRef.current = false; 
+    browseLoadingRef.current = false;
   }
-}, [searchText]); 
+}, []);
+
+  /** Tìm kiếm ngữ nghĩa: backend trích xuất bộ lọc + lọc bán kính + xếp hạng. */
+  const fetchSearch = useCallback(async (pageNum = 1, reset = false) => {
+    const query = trimmedSearch;
+    if (query.length < 2) return;
+    // Chỉ chặn "tải thêm"; còn tìm mới thì cho phép chạy song song và bỏ kết quả cũ
+    if (pageNum > 1 && searchLoadingRef.current) return;
+
+    const requestId = ++searchRequestIdRef.current;
+    searchLoadingRef.current = true;
+
+    if (pageNum === 1) {
+      setSearchLoading(true);
+      setSearchError(null);
+    }
+
+    try {
+      const res = await searchRoomsAPI({
+        q: query,
+        limit: SEARCH_PAGE_SIZE,
+        offset: (pageNum - 1) * SEARCH_PAGE_SIZE,
+        // Bộ lọc UI gộp với kết quả trích xuất (backend lấy điều kiện chặt hơn)
+        price_max: activeFilter.maxPrice,
+        price_min: activeFilter.minPrice,
+        area_min: activeFilter.minArea,
+        area_max: activeFilter.maxArea,
+        has_wifi: activeFilter.hasWifi,
+        has_air_con: activeFilter.hasAirCon,
+        has_parking: activeFilter.hasParking,
+      });
+
+      // Người dùng đã gõ câu khác -> bỏ qua phản hồi cũ
+      if (requestId !== searchRequestIdRef.current) return;
+
+      lastSearchQueryRef.current = query;
+      setSearchResults(prev => (reset ? res.data : [...prev, ...res.data]));
+      setSearchResult(res);
+      // Kết quả đã nới lỏng chỉ có 1 trang (trang sau sẽ khác bộ lọc)
+      setSearchHasMore(
+        res.data.length === SEARCH_PAGE_SIZE && res.meta.relaxed.length === 0,
+      );
+      setSearchPage(pageNum);
+    } catch (e: any) {
+      if (requestId !== searchRequestIdRef.current) return;
+      console.error(e);
+      setSearchError(e?.response?.data?.message ?? 'Tìm kiếm thất bại, thử lại nhé.');
+      if (reset) {
+        setSearchResults([]);
+        setSearchResult(null);
+      }
+    } finally {
+      if (requestId === searchRequestIdRef.current) {
+        setSearchLoading(false);
+        setSearchPending(false);
+        searchLoadingRef.current = false;
+      }
+    }
+  }, [trimmedSearch, activeFilter]);
+
+  // Giữ tham chiếu mới nhất để useFocusEffect không cần phụ thuộc (tránh gọi trùng)
+  const latestRef = useRef({ isSearchMode, activeFilter, fetchPosts, fetchSearch });
+  latestRef.current = { isSearchMode, activeFilter, fetchPosts, fetchSearch };
+  const firstFocusRef = useRef(true);
+
   useFocusEffect(useCallback(() => {
-    fetchPosts(activeFilter, 1, true);
+    // Lần focus đầu tiên đã có debounce effect lo, bỏ qua để không gọi 2 lần
+    if (firstFocusRef.current) {
+      firstFocusRef.current = false;
+      return;
+    }
+    const latest = latestRef.current;
+    if (latest.isSearchMode) void latest.fetchSearch(1, true);
+    else void latest.fetchPosts(latest.activeFilter, 1, true);
   }, []));
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await fetchPosts(activeFilter, 1, true);
+    if (isSearchMode) await fetchSearch(1, true);
+    else await fetchPosts(activeFilter, 1, true);
     setRefreshing(false);
-    
   };
 
   const handleFilterApply = (filter: PostFilter) => {
     setActiveFilter(filter);
-    fetchPosts(filter, 1, true);
+    // Chế độ tìm kiếm: effect bên dưới tự chạy lại khi activeFilter đổi
+    if (!isSearchMode) void fetchPosts(filter, 1, true);
   };
 
   const handleLoadMore = () => {
+    if (isSearchMode) {
+      if (!searchHasMore || searchLoading) return;
+      void fetchSearch(searchPage + 1);
+      return;
+    }
     if (!hasMore || loading) return;
-    fetchPosts(activeFilter, page + 1);
+    void fetchPosts(activeFilter, page + 1);
   };
-useEffect(() => {
-  const delayDebounceFn = setTimeout(() => {
-    fetchPosts(activeFilter, 1, true);
-  }, 500);
 
-  return () => clearTimeout(delayDebounceFn);
-}, [searchText]);
+// Đổi câu tìm kiếm / bộ lọc -> tải lại (debounce 400ms)
+useEffect(() => {
+  if (!isSearchMode) {
+    setSearchPending(false);
+  } else {
+    // Câu mới -> bỏ kết quả cũ để không hiện nhầm địa danh/khoảng cách
+    if (lastSearchQueryRef.current !== trimmedSearch) {
+      setSearchResults([]);
+      setSearchResult(null);
+    }
+    setSearchPending(true);
+    setSearchError(null);
+  }
+
+  const timer = setTimeout(() => {
+    if (isSearchMode) void fetchSearch(1, true);
+    else void fetchPosts(activeFilter, 1, true);
+  }, 400);
+
+  return () => clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [trimmedSearch, activeFilter]);
 
   const hasActiveFilter = Object.values(activeFilter).some(v => v !== undefined);
+  const listData: (Post | SearchHit)[] = isSearchMode ? searchResults : posts;
+  const listLoading = isSearchMode ? searchLoading || searchPending : loading;
 
   return (
     
 <View style={{ flex: 1, backgroundColor: '#F9FAFB' }}>
       <FlatList
-        data={posts}
+        data={listData}
         keyExtractor={item => item.post_id.toString()}
-        renderItem={({ item }) => (
-          <PostCard
-            post={item}
-            onPress={() => router.push(`/post/${item.post_id}` as any)}
-          />
-        )}
+        renderItem={({ item }) =>
+          isSearchMode ? (
+            <SearchResultCard
+              hit={item as SearchHit}
+              onPress={() => openSearchResult(item.post_id)}
+            />
+          ) : (
+            <PostCard
+              post={item as Post}
+              onPress={() => router.push(`/post/${item.post_id}` as any)}
+            />
+          )
+        }
         contentContainerStyle={styles.listContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.3}
-        ListFooterComponent={loading ? <ActivityIndicator style={{ padding: 16 }} color="#4F46E5" /> : null}
+        ListFooterComponent={listLoading ? <ActivityIndicator style={{ padding: 16 }} color="#4F46E5" /> : undefined}
         ListHeaderComponent={
           <View>
             {/* ── Thanh tìm kiếm + lọc ── */}
             <View style={styles.searchSection}>
               <View style={styles.searchBar}>
-                <Ionicons name="search-outline" size={16} color="#9CA3AF" />
+                <Ionicons
+                  name={isSearchMode ? 'sparkles-outline' : 'search-outline'}
+                  size={16}
+                  color={isSearchMode ? '#4F46E5' : '#9CA3AF'}
+                />
                 <TextInput
                   style={styles.searchBarInput}
-                  placeholder="Tìm kiếm phòng trọ..."
+                  placeholder="Ví dụ: phòng gần Bách Khoa dưới 3 triệu"
                   placeholderTextColor="#9CA3AF"
                   value={searchText}
                   onChangeText={setSearchText}
+                  returnKeyType="search"
                 />
+                {searchText.length > 0 && (
+                  <TouchableOpacity onPress={() => {
+                    setSearchText('');
+                    router.setParams({ q: '' });
+                  }} hitSlop={8}>
+                    <Ionicons name="close-circle" size={16} color="#9CA3AF" />
+                  </TouchableOpacity>
+                )}
               </View>
               <TouchableOpacity
                 style={[styles.filterBtn, hasActiveFilter && styles.filterBtnActive]}
@@ -370,41 +540,63 @@ useEffect(() => {
               </TouchableOpacity>
             </View>
 
-            {/* ── Nút đăng bài ── */}
-            {(user.user?.role === 2)? (
-              
-            <TouchableOpacity
-              style={styles.postNewBtn}
-              onPress={() => router.push('/post/create' as any)}
-              activeOpacity={0.85}
-            >
-                
-              <View style={styles.postNewLeft}>
-                <View style={styles.postNewAvatar}>
-                  <Ionicons name="person" size={16} color="#fff" />
-                </View>
-                <Text style={styles.postNewText}>Bạn muốn đăng phòng cho thuê?</Text>
-              </View>
-              <View style={styles.postNewRight}>
-                <Ionicons name="add-circle" size={22} color="#4F46E5" />
-              </View>
-              
-               </TouchableOpacity>
-            ):null}
-           
+            {isSearchMode ? (
+              <>
+                {searchResult && <SearchSummary result={searchResult} />}
+                {searchError && (
+                  <View style={styles.searchErrorBox}>
+                    <Ionicons name="alert-circle-outline" size={14} color="#B91C1C" />
+                    <Text style={styles.searchErrorText}>{searchError}</Text>
+                  </View>
+                )}
+              </>
+            ) : (
+              <>
+                {/* ── Nút đăng bài ── */}
+                {(user.user?.role === 2) ? (
+                  <TouchableOpacity
+                    style={styles.postNewBtn}
+                    onPress={() => router.push('/post/create' as any)}
+                    activeOpacity={0.85}
+                  >
+                    <View style={styles.postNewLeft}>
+                      <View style={styles.postNewAvatar}>
+                        <Ionicons name="person" size={16} color="#fff" />
+                      </View>
+                      <Text style={styles.postNewText}>Bạn muốn đăng phòng cho thuê?</Text>
+                    </View>
+                    <View style={styles.postNewRight}>
+                      <Ionicons name="add-circle" size={22} color="#4F46E5" />
+                    </View>
+                  </TouchableOpacity>
+                ) : null}
 
-            <Text style={styles.sectionTitle}>
-              Tin đăng mới nhất {hasActiveFilter && <Text style={styles.filteringLabel}>(đang lọc)</Text>}
-            </Text>
+                <Text style={styles.sectionTitle}>
+                  Tin đăng mới nhất {hasActiveFilter && <Text style={styles.filteringLabel}>(đang lọc)</Text>}
+                </Text>
+              </>
+            )}
           </View>
         }
         ListEmptyComponent={
-          !loading ? (
+          !listLoading ? (
             <View style={styles.emptyBox}>
-              <Ionicons name="home-outline" size={48} color="#D1D5DB" />
-              <Text style={styles.emptyText}>Không có bài đăng nào</Text>
+              <Ionicons
+                name={isSearchMode ? 'search-outline' : 'home-outline'}
+                size={48}
+                color="#D1D5DB"
+              />
+              <Text style={styles.emptyText}>
+                {isSearchMode ? 'Không tìm thấy phòng phù hợp' : 'Không có bài đăng nào'}
+              </Text>
+              {isSearchMode && (
+                <Text style={styles.emptyHint}>
+                  Thử mô tả khác, bỏ bớt bộ lọc, hoặc dùng địa danh quen thuộc
+                  (Bách Khoa, Hồ Gươm, Mỹ Đình…).
+                </Text>
+              )}
             </View>
-          ) : null
+          ) : undefined
         }
       />
 
@@ -472,6 +664,11 @@ const styles = StyleSheet.create({
   },
   cardImageBox: { position: 'relative', height: 180 },
   cardImage: { width: '100%', height: '100%' },
+  cardAiBadge: {
+    position: 'absolute', top: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 3,
+    backgroundColor: 'rgba(124,58,237,0.92)', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 3,
+  },
+  cardAiBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
   cardImagePlaceholder: { width: '100%', height: '100%', backgroundColor: '#F3F4F6', justifyContent: 'center', alignItems: 'center' },
   discountBadge: {
     position: 'absolute', top: 10, left: 10,
@@ -512,8 +709,15 @@ const styles = StyleSheet.create({
   applyBtnText: { fontSize: 15, color: '#fff', fontWeight: '600' },
 
   // Empty
-  emptyBox: { alignItems: 'center', paddingTop: 60, gap: 12 },
+  emptyBox: { alignItems: 'center', paddingTop: 60, gap: 12, paddingHorizontal: 32 },
   emptyText: { fontSize: 15, color: '#9CA3AF' },
+  emptyHint: { fontSize: 12, color: '#9CA3AF', textAlign: 'center', lineHeight: 18 },
+  searchErrorBox: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: 6,
+    marginHorizontal: 16, marginBottom: 10, padding: 10,
+    borderRadius: 10, backgroundColor: '#FEF2F2',
+  },
+  searchErrorText: { flex: 1, fontSize: 12, color: '#B91C1C' },
   headerRow: { padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ownerInfo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   avatar: { 

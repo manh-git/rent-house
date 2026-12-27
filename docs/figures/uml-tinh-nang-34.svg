@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 455" width="860" height="455" role="img">
+  <title>Sơ đồ lớp – Đặt lịch và nhắc lịch xem trọ</title>
+  <rect width="100%" height="100%" fill="white"/>
+  <g font-family="Arial, sans-serif" font-size="13" fill="#0f172a">
+    <rect x="110" y="26" width="310" height="55" fill="#eef2ff" stroke="#475569"/>
+    <path d="M110 52h310" stroke="#475569"/>
+    <text x="265" y="44" text-anchor="middle" font-weight="bold">Rooms</text>
+    <text x="122" y="70">is_rented: Boolean</text>
+    <rect x="110" y="131" width="310" height="85" fill="#eef2ff" stroke="#475569"/>
+    <path d="M110 157h310" stroke="#475569"/>
+    <text x="265" y="149" text-anchor="middle" font-weight="bold">ViewingAppointments</text>
+    <text x="122" y="175">scheduled_at: DateTime</text>
+    <text x="122" y="190">status: String</text>
+    <text x="122" y="205">reminder_sent: Boolean</text>
+    <rect x="110" y="236" width="310" height="55" fill="#eef2ff" stroke="#475569"/>
+    <path d="M110 262h310" stroke="#475569"/>
+    <text x="265" y="254" text-anchor="middle" font-weight="bold">Conversations</text>
+    <text x="122" y="280">conv_id: Integer</text>
+    <rect x="110" y="341" width="310" height="55" fill="#eef2ff" stroke="#475569"/>
+    <path d="M110 367h310" stroke="#475569"/>
+    <text x="265" y="359" text-anchor="middle" font-weight="bold">Messages</text>
+    <text x="122" y="385">message_type: String</text>
+    <path d="M420 73H460V154H420" fill="none" stroke="#475569"/>
+    <text x="468" y="119.5" paint-order="stroke" stroke="white" stroke-width="5">gắn với phòng</text>
+    <text x="438" y="66" text-anchor="middle" font-size="13">0..1</text><text x="437" y="147" text-anchor="middle" font-size="13">0..*</text>
+    <path d="M420 178H460V265H420" fill="none" stroke="#475569"/>
+    <text x="468" y="224.5" paint-order="stroke" stroke="white" stroke-width="5">thuộc hội thoại</text>
+    <text x="437" y="171" text-anchor="middle" font-size="13">0..*</text><text x="430.5" y="258" text-anchor="middle" font-size="13">1</text>
+    <path d="M420 286H460V366H420" fill="none" stroke="#475569"/>
+    <text x="468" y="329.5" paint-order="stroke" stroke="white" stroke-width="5">chứa tin nhắn</text>
+    <text x="430.5" y="303" text-anchor="middle" font-size="13">1</text><text x="437" y="359" text-anchor="middle" font-size="13">0..*</text>
+    <path d="M420 201H670V389H420" fill="none" stroke="#475569"/>
+    <text x="678" y="277" paint-order="stroke" stroke="white" stroke-width="5">thẻ lịch</text>
+    <text x="438" y="218" text-anchor="middle" font-size="13">0..1</text><text x="437" y="406" text-anchor="middle" font-size="13">0..*</text>
+  </g>
+</svg>

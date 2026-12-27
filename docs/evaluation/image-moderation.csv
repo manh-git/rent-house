@@ -1,0 +1,88 @@
+detector,sample,expected_positive,predicted_positive,score
+blur,data\image\12.jpg,0,0,535.155873584846
+blur,data\image\13.jpg,0,0,449.1057215263766
+blur,data\image\14.jpg,0,0,257.1336236248414
+blur,data\image\15.jpg,0,0,304.95685813730887
+blur,data\image\16.jpg,0,0,520.5111579808861
+blur,data\image\17.jpg,0,0,413.2828039370531
+blur,data\image\18.jpg,0,0,733.0143328173954
+blur,data\image\19.jpg,0,0,464.7037935418387
+blur,data\image_blurred\12_blur15.jpg,1,1,3.547758709598888
+blur,data\image_blurred\12_blur21.jpg,1,1,2.362921396178232
+blur,data\image_blurred\12_blur3.jpg,1,1,80.36804674518574
+blur,data\image_blurred\12_blur31.jpg,1,1,1.7492129002138332
+blur,data\image_blurred\12_blur5.jpg,1,1,34.34371413745816
+blur,data\image_blurred\12_blur9.jpg,1,1,8.851601749851
+blur,data\image_blurred\13_blur15.jpg,1,1,2.9163195282049457
+blur,data\image_blurred\13_blur21.jpg,1,1,2.0608507788516968
+blur,data\image_blurred\13_blur3.jpg,1,1,58.991049447793735
+blur,data\image_blurred\13_blur31.jpg,1,1,1.6037940973166969
+blur,data\image_blurred\13_blur5.jpg,1,1,24.39758936109946
+blur,data\image_blurred\13_blur9.jpg,1,1,6.570612587183457
+blur,data\image_blurred\14_blur15.jpg,1,1,2.448228198722873
+blur,data\image_blurred\14_blur21.jpg,1,1,1.741207121248914
+blur,data\image_blurred\14_blur3.jpg,1,1,37.88405223974487
+blur,data\image_blurred\14_blur31.jpg,1,1,1.390321095653538
+blur,data\image_blurred\14_blur5.jpg,1,1,17.037869714174615
+blur,data\image_blurred\14_blur9.jpg,1,1,5.384231564795805
+blur,data\image_blurred\15_blur15.jpg,1,1,2.7282832297068076
+blur,data\image_blurred\15_blur21.jpg,1,1,1.9649491474749763
+blur,data\image_blurred\15_blur3.jpg,1,1,52.2544437759501
+blur,data\image_blurred\15_blur31.jpg,1,1,1.5820655374994126
+blur,data\image_blurred\15_blur5.jpg,1,1,22.516341012098973
+blur,data\image_blurred\15_blur9.jpg,1,1,6.155881720397783
+blur,data\image_blurred\16_blur15.jpg,1,1,3.6733042396760234
+blur,data\image_blurred\16_blur21.jpg,1,1,2.416399635271068
+blur,data\image_blurred\16_blur3.jpg,1,1,87.2189750472171
+blur,data\image_blurred\16_blur31.jpg,1,1,1.7682075470592187
+blur,data\image_blurred\16_blur5.jpg,1,1,37.24473317371061
+blur,data\image_blurred\16_blur9.jpg,1,1,9.433442425977168
+screenshot,data\image\12.jpg,0,0,0.08681526184082031
+screenshot,data\image\13.jpg,0,0,0.10657494862874349
+screenshot,data\image\14.jpg,0,0,0.18034765720367432
+screenshot,data\image\15.jpg,0,0,0.1420648650684861
+screenshot,data\image\16.jpg,0,0,0.08855342864990234
+screenshot,data\image\17.jpg,0,0,0.13936899823727814
+screenshot,data\image\18.jpg,0,0,0.06465282440185546
+screenshot,data\image\19.jpg,0,0,0.07357597351074219
+screenshot,data\test_screenshot.png,1,1,0.8828689562479654
+duplicate,01_copy.jpg / 02_crop.jpg,1,1,10
+duplicate,01_copy.jpg / 03_resize.jpg,1,1,0
+duplicate,01_copy.jpg / 04_bright.jpg,1,1,4
+duplicate,01_copy.jpg / 05_watermark.jpg,1,1,8
+duplicate,01_copy.jpg / 06_rotate.jpg,1,1,6
+duplicate,01_copy.jpg / 07_recompress.jpg,1,1,0
+duplicate,01_copy.jpg / 08_different.jpg,0,0,28
+duplicate,02_crop.jpg / 03_resize.jpg,1,1,10
+duplicate,02_crop.jpg / 04_bright.jpg,1,0,12
+duplicate,02_crop.jpg / 05_watermark.jpg,1,0,12
+duplicate,02_crop.jpg / 06_rotate.jpg,1,0,12
+duplicate,02_crop.jpg / 07_recompress.jpg,1,1,10
+duplicate,02_crop.jpg / 08_different.jpg,0,0,32
+duplicate,03_resize.jpg / 04_bright.jpg,1,1,4
+duplicate,03_resize.jpg / 05_watermark.jpg,1,1,8
+duplicate,03_resize.jpg / 06_rotate.jpg,1,1,6
+duplicate,03_resize.jpg / 07_recompress.jpg,1,1,0
+duplicate,03_resize.jpg / 08_different.jpg,0,0,28
+duplicate,04_bright.jpg / 05_watermark.jpg,1,1,4
+duplicate,04_bright.jpg / 06_rotate.jpg,1,1,6
+duplicate,04_bright.jpg / 07_recompress.jpg,1,1,4
+duplicate,04_bright.jpg / 08_different.jpg,0,0,30
+duplicate,05_watermark.jpg / 06_rotate.jpg,1,1,8
+duplicate,05_watermark.jpg / 07_recompress.jpg,1,1,8
+duplicate,05_watermark.jpg / 08_different.jpg,0,0,32
+duplicate,06_rotate.jpg / 07_recompress.jpg,1,1,6
+duplicate,06_rotate.jpg / 08_different.jpg,0,0,30
+duplicate,07_recompress.jpg / 08_different.jpg,0,0,28
+metadata,data\ai_metadata_test\01_stable_diffusion.png,1,1,0.97
+metadata,data\ai_metadata_test\02_comfyui.png,1,1,0.95
+metadata,data\ai_metadata_test\03_midjourney.jpg,1,1,0.9
+metadata,data\ai_metadata_test\04_xmp_c2pa.png,1,1,0.98
+metadata,data\ai_metadata_test\05_normal_photoshop.png,0,0,0.0
+metadata,data\ai_metadata_test\06_sharp_ai.png,1,1,0.97
+metadata,data\ai_metadata_test\07_sharp_sd_real.png,1,1,0.97
+metadata,data\ai_metadata_test\08_sharp_sd_real2.png,1,1,0.97
+phone,data\test_phone.png,1,1,
+phone,data\ai_metadata_test\05_normal_photoshop.png,0,0,
+qr,data\test_qr.png,1,1,
+qr,data\ai_metadata_test\05_normal_photoshop.png,0,0,

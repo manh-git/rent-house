@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity,
+  View, Text, TouchableOpacity,
   StyleSheet, SafeAreaView, Platform, Modal, Pressable, Image
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,16 +8,8 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '@/store/authStore';
 import { disconnectSocket } from '@/utils/socket';
 
-interface HeaderProps {
-  onSearch?: (text: string) => void;
-  showSearch?: boolean;
-}
-
-export function AppHeader({ onSearch, showSearch = true }: HeaderProps) {
-  const [ showMenu, setShowMenu] = useState(false);
-  const [searchText, setSearchText] = useState('');
-  const [isFocused, setIsFocused] = useState(false)
-  ;
+export function AppHeader() {
+  const [showMenu, setShowMenu] = useState(false);
   const router = useRouter();
   const { user, logout } = useAuth();
 
@@ -27,15 +19,6 @@ export function AppHeader({ onSearch, showSearch = true }: HeaderProps) {
     await logout();
     router.replace('/auth/login')
   }
-  const handleSearch = (text: string) => {
-    setSearchText(text);
-    onSearch?.(text);
-  };
-
-  const handleClear = () => {
-    setSearchText('');
-    onSearch?.('');
-  };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -50,58 +33,28 @@ export function AppHeader({ onSearch, showSearch = true }: HeaderProps) {
           <View style={styles.logoBox}>
             <Text style={styles.logoText}>T</Text>
           </View>
-          {!isFocused && (
-            <Text style={styles.appName}>TroApp</Text>
-          )}
+          <Text style={styles.appName}>TroApp</Text>
         </TouchableOpacity>
 
-        {/* ── Search ────────────────────────────────────────── */}
-        {showSearch && (
-          <View style={[styles.searchBox, isFocused && styles.searchBoxFocused]}>
-            <Ionicons
-              name="search-outline"
-              size={16}
-              color={isFocused ? '#4F46E5' : '#9CA3AF'}
-            />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Tìm kiếm phòng trọ..."
-              placeholderTextColor="#9CA3AF"
-              value={searchText}
-              onChangeText={handleSearch}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
-              returnKeyType="search"
-            />
-            {searchText.length > 0 && (
-              <TouchableOpacity onPress={handleClear} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="close-circle" size={16} color="#9CA3AF" />
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
-
         {/* ── Avatar ────────────────────────────────────────── */}
-        {!isFocused && (
-          <TouchableOpacity
-            style={styles.avatarButton}
-            onPress={() => setShowMenu(true)}
-            activeOpacity={0.8}
-          >
-            {user?.avatarUrl ? (
-              <Image 
-                  source={{ uri: user?.avatarUrl }} 
-                  style={{ width: '100%', height: '100%' }} 
-    />
-            ) : (
-              <View style={styles.avatarFallbackBox}>
-                <Text style={styles.avatarFallback}>
-                  {user?.name?.[0]?.toUpperCase() ?? '?'}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity
+          style={styles.avatarButton}
+          onPress={() => setShowMenu(true)}
+          activeOpacity={0.8}
+        >
+          {user?.avatarUrl ? (
+            <Image 
+                source={{ uri: user?.avatarUrl }} 
+                style={{ width: '100%', height: '100%' }} 
+  />
+          ) : (
+            <View style={styles.avatarFallbackBox}>
+              <Text style={styles.avatarFallback}>
+                {user?.name?.[0]?.toUpperCase() ?? '?'}
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
 
       </View>
       <Modal
@@ -153,6 +106,7 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 10,
@@ -182,30 +136,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#fff',
     letterSpacing: 0.3,
-  },
-
-  // ── Search ──────────────────────────────────────────────────────
-  searchBox: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 6,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-  },
-  searchBoxFocused: {
-    backgroundColor: '#fff',
-    borderColor: '#fff',
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: '#111',
-    padding: 0,
   },
 
   // ── Avatar ──────────────────────────────────────────────────────

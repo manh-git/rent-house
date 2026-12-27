@@ -1,9 +1,56 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import Cookies from 'js-cookie';
 import { create } from 'zustand';
 import { jwtDecode } from "jwt-decode";
+import { API_BASE_URL, IS_NGROK } from '@/config/api-base';
+
+// react-native-web cài Alert.alert là hàm RỖNG và không có Alert.prompt, nên mọi hộp thoại
+// xác nhận (xóa bài, duyệt rút tiền, báo lỗi đăng nhập...) đều im lặng trên web.
+// Ánh xạ sang window.alert/confirm/prompt, vẫn gọi đúng onPress. Native giữ nguyên Alert.
+type AlertButton = {
+  text?: string;
+  onPress?: (value?: string) => void;
+  style?: 'default' | 'cancel' | 'destructive';
+};
+
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  Alert.alert = ((title?: string, message?: string, buttons?: AlertButton[]) => {
+    const text = [title, message].filter(Boolean).join('\n\n');
+    if (!buttons || buttons.length === 0) {
+      window.alert(text);
+      return;
+    }
+    if (buttons.length === 1) {
+      window.alert(text);
+      buttons[0].onPress?.();
+      return;
+    }
+    const cancelButton = buttons.find((b) => b.style === 'cancel') ?? buttons[0];
+    const confirmButton = buttons.find((b) => b !== cancelButton) ?? buttons[buttons.length - 1];
+    if (window.confirm(text)) confirmButton.onPress?.();
+    else cancelButton.onPress?.();
+  }) as typeof Alert.alert;
+
+  if (typeof (Alert as any).prompt !== 'function') {
+    (Alert as any).prompt = (
+      title?: string,
+      message?: string,
+      callbackOrButtons?: ((value: string) => void) | AlertButton[],
+      _type?: string,
+      defaultValue?: string,
+    ) => {
+      const value = window.prompt([title, message].filter(Boolean).join('\n\n'), defaultValue ?? '');
+      if (value === null) return;
+      if (typeof callbackOrButtons === 'function') {
+        callbackOrButtons(value);
+        return;
+      }
+      callbackOrButtons?.find((b) => b.style !== 'cancel')?.onPress?.(value);
+    };
+  }
+}
 
 interface UserPayload {
   userId: number;
@@ -33,17 +80,9 @@ interface AuthState {
   clearSession: () => Promise<void>; 
 }
 
-const getBaseURL = () => {
-  if (Platform.OS === 'web') {
-    return 'http://localhost:3000'; 
-  }
-  return 'https://wildcard-euphemism-repeater.ngrok-free.dev'; 
-};
-
 export const API = axios.create({
-  baseURL: getBaseURL(),
+  baseURL: API_BASE_URL,
   withCredentials: true,
-  
 });
 
 // ── REQUEST INTERCEPTOR ───────────────────────────────────────────────
@@ -56,9 +95,9 @@ API.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    if (Platform.OS !== 'web') {
-    config.headers['ngrok-skip-browser-warning'] = 'true';
-   }
+    if (IS_NGROK && Platform.OS !== 'web') {
+      config.headers['ngrok-skip-browser-warning'] = 'true';
+    }
     return config;
   },
   (error) => {

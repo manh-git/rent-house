@@ -23,7 +23,7 @@ const createReportAPI = async (data: any) => {
 // ─── Types ──────────────────────────────────────────────────────────────────
 type ReportTarget =
   | { type: 'user'; id: number; name: string; avatar?: string }
-  | { type: 'room'; id: number; title: string; image?: string; ownerName?: string }
+  | { type: 'post'; id: number; title: string; image?: string; ownerName?: string }
   | { type: 'app'};
 
 const REASONS = [
@@ -54,6 +54,7 @@ export function ReportFAB() {
   const [results, setResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchVersion = useRef(0);
 
   // form
   const [target, setTarget] = useState<ReportTarget | null>(null);
@@ -72,39 +73,48 @@ export function ReportFAB() {
   };
 
   const handleClose = () => {
+    searchVersion.current += 1;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setSearching(false);
     setOpen(false);
     setTimeout(resetAll, 200);
   };
 
   // ── Search ────────────────────────────────────────────────────────────
   const handleSearch = useCallback((text: string, currentTab: 'user' | 'post') => {
+    const version = ++searchVersion.current;
     setQuery(text);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (!text.trim() || text.length < 2) { setResults([]); return; }
+    setResults([]);
+    if (text.trim().length < 2) { setSearching(false); return; }
 
     debounceRef.current = setTimeout(async () => {
       try {
         setSearching(true);
         if (currentTab === 'user') {
           const res = await findUserAPI(text);
-          setResults(res.data ?? []);
+          if (version === searchVersion.current) setResults(res.data ?? []);
         } else {
-          const res = await getPostsAPI({ search: text, limit: 10 } as any);
-          setResults(res.data ?? []);
+          const res = await getPostsAPI({ search: text.trim(), limit: 10 });
+          if (version === searchVersion.current) setResults(res.data ?? []);
         }
       } catch {
-        setResults([]);
+        if (version === searchVersion.current) setResults([]);
       } finally {
-        setSearching(false);
+        if (version === searchVersion.current) setSearching(false);
       }
     }, 500);
   }, []);
 
-  const handleSwitchTab = (newTab: 'user' | 'post') => {
+  const handleSwitchTab = (newTab: 'user' | 'post' | 'app') => {
+    searchVersion.current += 1;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    setSearching(false);
     setTab(newTab);
     setResults([]);
     setQuery('');
-    setTarget(null);
+    setTarget(newTab === 'app' ? { type: 'app' } : null);
+    if (newTab === 'app') setStep('form');
   };
 
   const handleSelectTarget = (item: any) => {
@@ -199,11 +209,7 @@ export function ReportFAB() {
                 </TouchableOpacity>
                   <TouchableOpacity
     style={[styles.tab, tab === 'app' && styles.tabActive]}
-    onPress={() => {
-      setTab('app');
-      setTarget({ type: 'app' });
-      setStep('form');
-    }}
+    onPress={() => handleSwitchTab('app')}
   >
     <Ionicons name="bug-outline" size={16} color={tab === 'app' ? '#4F46E5' : '#9CA3AF'} />
     <Text style={[styles.tabText, tab === 'app' && styles.tabTextActive]}>Lỗi app</Text>

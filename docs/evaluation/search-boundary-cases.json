@@ -1,0 +1,97 @@
+[
+  {
+    "id": "G01",
+    "query": "phòng trong bán kính 100m quanh Đại học Bách Khoa Hà Nội",
+    "source": "rules",
+    "geo": {
+      "mode": "radius",
+      "center": {
+        "name": "Đại học Bách Khoa Hà Nội",
+        "lat": 21.0055,
+        "lng": 105.8436,
+        "kind": "landmark",
+        "ward_name": "Phường Bạch Mai"
+      },
+      "radius_km": 0.3,
+      "radius_source": "explicit",
+      "distance_weight": 0.6,
+      "relaxed": []
+    },
+    "price_max": null,
+    "results": 5,
+    "relaxed": [],
+    "warnings": []
+  },
+  {
+    "id": "G02",
+    "query": "phòng trong bán kính 15 km quanh Đại học Bách Khoa Hà Nội",
+    "source": "rules",
+    "geo": {
+      "mode": "radius",
+      "center": {
+        "name": "Đại học Bách Khoa Hà Nội",
+        "lat": 21.0055,
+        "lng": 105.8436,
+        "kind": "landmark",
+        "ward_name": "Phường Bạch Mai"
+      },
+      "radius_km": 10,
+      "radius_source": "explicit",
+      "distance_weight": 0.6,
+      "relaxed": []
+    },
+    "price_max": null,
+    "results": 5,
+    "relaxed": [],
+    "warnings": []
+  },
+  {
+    "id": "Q010",
+    "query": "300k",
+    "source": "llm",
+    "geo": {
+      "mode": "none",
+      "center": null,
+      "radius_km": null,
+      "radius_source": null,
+      "distance_weight": null,
+      "relaxed": []
+    },
+    "price_max": 300000,
+    "results": 0,
+    "relaxed": [
+      {
+        "field": "price_max",
+        "from": "300000",
+        "to": "345000"
+      },
+      {
+        "field": "price_max",
+        "from": "300000",
+        "to": "390000"
+      }
+    ],
+    "warnings": [
+      "Không tìm thấy tin phù hợp kể cả sau khi nới điều kiện. Thử bỏ bớt yêu cầu."
+    ]
+  },
+  {
+    "id": "G03",
+    "query": "phòng trong bán kính 1 km quanh Tòa nhà Sao Tím Không Có Thật",
+    "source": "rules",
+    "geo": {
+      "mode": "none",
+      "center": null,
+      "radius_km": null,
+      "radius_source": null,
+      "distance_weight": null,
+      "relaxed": []
+    },
+    "price_max": null,
+    "results": 5,
+    "relaxed": [],
+    "warnings": [
+      "Không tra được địa danh trong bảng tra nên chưa lọc theo bán kính — kết quả xếp hạng theo nội dung. Thử tên địa danh khác (ví dụ: Bách Khoa, Hồ Gươm, Mỹ Đình)."
+    ]
+  }
+]

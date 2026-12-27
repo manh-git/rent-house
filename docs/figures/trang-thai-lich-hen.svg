@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="970" height="570" viewBox="0 0 970 570" font-family="Arial,sans-serif" font-size="17" fill="#172336">
+<title>Máy trạng thái lịch hẹn xem trọ</title>
+<defs><marker id="state-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L9 5L0 10" fill="none" stroke="#475569"/></marker></defs>
+<rect width="970" height="570" fill="white"/>
+<g fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#state-arrow)">
+<path d="M475 30V106"/>
+<path d="M362 140H159V303"/>
+<path d="M475 172V303"/>
+<path d="M588 140H801V303"/>
+<path d="M588 335H688"/>
+<path d="M475 368V479"/>
+</g>
+<circle cx="475" cy="23" r="8" fill="#172336"/>
+<g fill="#eff6ff" stroke="#64748b">
+<rect x="362" y="106" width="226" height="66" rx="13"/>
+<rect x="46" y="303" width="226" height="65" rx="13" fill="#fef2f2"/>
+<rect x="362" y="303" width="226" height="65" rx="13"/>
+<rect x="688" y="303" width="226" height="65" rx="13" fill="#fef2f2"/>
+<rect x="362" y="479" width="226" height="65" rx="13" fill="#dcfce7"/>
+</g>
+<g text-anchor="middle">
+<text x="475" y="134" font-weight="bold">Chờ xác nhận</text><text x="475" y="155">pending</text>
+<text x="159" y="331" font-weight="bold">Từ chối</text><text x="159" y="352">declined</text>
+<text x="475" y="331" font-weight="bold">Đã xác nhận</text><text x="475" y="352">confirmed</text>
+<text x="801" y="331" font-weight="bold">Đã hủy</text><text x="801" y="352">cancelled</text>
+<text x="475" y="507" font-weight="bold">Hoàn thành</text><text x="475" y="528">completed</text>
+<text x="635" y="324">Một bên hủy</text>
+</g>
+<g>
+<text x="491" y="68">Tạo lịch trước ít nhất 5 phút</text>
+<text x="175" y="222">Người nhận từ chối</text>
+<text x="491" y="242">Người nhận xác nhận</text>
+<text x="817" y="221">Một bên hủy</text>
+<text x="491" y="428">Người nhận đánh dấu đã xem</text>
+</g>
+</svg>
